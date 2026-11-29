@@ -19,6 +19,7 @@ import re
 import sys
 import time
 import uuid
+from typing import Any
 
 import httpx
 
@@ -39,6 +40,28 @@ MARKER_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
 
 def highlight(text: str) -> str:
     return MARKER_RE.sub(lambda m: f"{BOLD}{GREEN}{m.group(1)}{RESET}", text)
+
+
+def print_layer(spec: dict[str, Any]) -> None:
+    """Zeigt, was die Web-App nach ``map_action``/``add_layer`` darstellen würde."""
+    legend = spec.get("legend", {})
+    kind = spec.get("representation_type")
+    print(f"{GREEN}  Karte: Ebene „{spec.get('title')}“ ({kind}){RESET}")
+    steps = spec.get("timesteps") or []
+    if steps:
+        print(f"{GREEN}    Zeitschritte: {steps[0][:4]} bis {steps[-1][:4]}{RESET}")
+    unit = legend.get("unit") or "nicht angegeben"
+    values = legend.get("rescale") or [c["name"] for c in legend.get("classes") or []]
+    colors = legend.get("colormap") or "einfarbig"
+    print(
+        f"{GREEN}    Legende: {legend.get('title')} | Einheit {unit} | "
+        f"Werte {values or '–'} | Farben {colors}{RESET}"
+    )
+    print(
+        f"{GREEN}    Quelle: {legend.get('source') or 'nicht angegeben'} | "
+        f"Lizenz {legend.get('license') or 'nicht angegeben'}{RESET}"
+    )
+    print(f"{CYAN}    Daten: {spec.get('source', {}).get('url')}{RESET}")
 
 
 async def ask(
@@ -69,12 +92,15 @@ async def ask(
                 for hit in hits:
                     titles[hit["id"]] = hit.get("title") or ""
                     print(f"{CYAN}    Treffer: {hit['id']} – {hit.get('title')}{RESET}")
-                if not hits:
+                url = str(data.get("url", ""))
+                if not hits and "/items" not in url and "/queryables" not in url:
                     print(f"{CYAN}    keine Treffer{RESET}")
             elif kind == "clarify":
                 print(f"{BOLD}  Rückfrage: {data.get('question')}{RESET}")
                 for number, option in enumerate(data.get("options", []), 1):
                     print(f"    {number}) {option.get('label')}")
+            elif kind == "map_action" and data.get("action") == "add_layer":
+                print_layer(data.get("params", {}))
             elif kind == "token":
                 if not streamed:
                     print(f"\n{BOLD}Antwort:{RESET} ", end="")
@@ -83,12 +109,14 @@ async def ask(
             elif kind == "done":
                 answer = data.get("answer", "")
                 report = data.get("grounding", {})
-                if not streamed or answer != streamed:
+                cited = report.get("citations", [])
+                removed = report.get("removed", [])
+                # Die gestreamte Antwort ist ein Entwurf; nur wenn die Prüfung
+                # etwas entfernt hat, unterscheidet sich die geprüfte Fassung.
+                if not streamed or removed:
                     label = "Geprüfte Antwort" if streamed else "Antwort"
                     print(f"\n\n{BOLD}{label}:{RESET} {highlight(answer)}")
                 print()
-                cited = report.get("citations", [])
-                removed = report.get("removed", [])
                 print(
                     f"{GREEN}  ✓ Grounding: {len(cited)} Datensatz/-sätze aus dem "
                     f"Katalog belegt{RESET}"

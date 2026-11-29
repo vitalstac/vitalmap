@@ -4,7 +4,7 @@ Voraussetzung: uniGPT-Schlüssel in der ``.env`` (siehe README, „uniGPT anbind
 
 Aufruf (im Ordner ``ai-agents/``)::
 
-    python demo/run_demo.py                 # vier Beispielfragen
+    python demo/run_demo.py                 # fünf Beispielfragen
     python demo/run_demo.py --dialog        # eigene Fragen eintippen
     python demo/run_demo.py --testfragen    # alle 15 Fragen des Testkatalogs
     python demo/run_demo.py --stac-url http://localhost:8080   # echter Katalog
@@ -29,6 +29,7 @@ QUESTIONS = [
     "Welche Datensätze zeigen PM2.5 in NRW für 2020–2023?",
     "Welche Daten gibt es für den Kreis Steinfurt?",
     "Zeig mir nur laufend aktualisierte Zeitreihen.",
+    "Zeig mir die Feinstaubbelastung auf der Karte.",
     "Gibt es Daten zu Masernfällen in Bayern?",
 ]
 

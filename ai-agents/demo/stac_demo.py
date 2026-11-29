@@ -21,6 +21,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query
 
 COLLECTIONS_DIR = Path(__file__).resolve().parent / "collections"
+ITEMS_DIR = Path(__file__).resolve().parent / "items"
 
 
 def load_collections() -> dict[str, dict[str, Any]]:
@@ -166,6 +167,19 @@ def search(
         "numberMatched": len(hits),
         "numberReturned": min(len(hits), limit),
     }
+
+
+@app.get("/collections/{collection_id}/items")
+def get_items(
+    collection_id: str, limit: int = Query(100, ge=1, le=1000)
+) -> dict[str, Any]:
+    if collection_id not in CATALOG:
+        raise HTTPException(status_code=404, detail="Collection nicht gefunden")
+    path = ITEMS_DIR / f"{collection_id}.json"
+    features = []
+    if path.exists():
+        features = json.loads(path.read_text(encoding="utf-8"))["features"]
+    return {"type": "FeatureCollection", "features": features[:limit], "links": []}
 
 
 @app.get("/collections/{collection_id}")

@@ -15,7 +15,7 @@ selbst im Katalog, antwortet und belegt jeden genannten Datensatz.
 Im Ordner `ai-agents/`:
 
 ```bash
-python demo/run_demo.py               # vier Beispielfragen, ca. 15 s
+python demo/run_demo.py               # fünf Beispielfragen, ca. 15 s
 python demo/run_demo.py --dialog      # eigene Fragen, Folgefragen merken sich den Verlauf
 python demo/run_demo.py --testfragen  # alle 15 Testfragen mit Bewertung, ca. 1 min
 ```
@@ -33,14 +33,17 @@ Agenten (Port 8000), stellt die Fragen und beendet beides wieder.
 | `STAC-Anfrage: GET …/collections?filter=…` | Health-Filter als CQL2-JSON, z. B. nur laufend aktualisierte Zeitreihen |
 | `Treffer: eea-pm25-annual-mean – …` | was der Katalog geliefert hat |
 | `Rückfrage: Welchen Ort meinen Sie …` | mehrdeutiger Ort; die Web-App zeigt das als Auswahlliste |
+| `Karte: Ebene „…“ (grid)` mit Zeitschritten und Legende | `map_action`: was die Web-App auf der Karte anzeigt (Einheit, Wertebereich, Farbskala, Quelle, Lizenz) |
 | `Antwort: …` | die Antwort, Wort für Wort gestreamt |
 | `✓ Grounding: … belegt` | jeder genannte Datensatz stammt aus dem Katalog |
+| `✗ entfernt (nicht im Katalog)` | die Prüfung hat einen erfundenen Datensatz oder Link gestrichen |
 
 Gute Fragen für die Vorführung:
 
 - „Welche Datensätze zeigen PM2.5 in NRW für 2020–2023?“: Ort (geocode) und Zeitraum werden zur Suchanfrage.
 - „Welche Daten gibt es für den Kreis Steinfurt?“: echte Grenze des Kreises aus Nominatim.
 - „Zeig mir nur laufend aktualisierte Zeitreihen.“: Health-Filter auf `health:status` und `health:representation_type`.
+- „Zeig mir die Feinstaubbelastung auf der Karte.“: Raster-Layer mit vier Zeitschritten und Legende.
 - „Gibt es Daten zu Krankenhäusern in Neustadt?“: mehrdeutiger Ort, der Agent fragt nach.
 - „Gibt es Daten zu Masernfällen in Bayern?“: Fallenfrage; der Agent sagt ehrlich, dass es nichts gibt.
 - Im Dialog nach der PM2.5-Frage: „Und nur für 2022?“: Folgefrage mit Verlauf.

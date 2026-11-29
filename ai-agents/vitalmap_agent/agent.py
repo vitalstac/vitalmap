@@ -25,7 +25,6 @@ from __future__ import annotations
 import json
 import logging
 import operator
-import re
 from collections.abc import AsyncIterator, Callable
 from typing import Annotated, Any, Protocol, TypedDict
 
@@ -34,6 +33,15 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 
 from vitalmap_agent.geocode import Geocoder, get_geocoder
+from vitalmap_agent.grounding import Evidence
+from vitalmap_agent.grounding import ground_answer as ground_text
+from vitalmap_agent.layers import (
+    NotDisplayableError,
+    add_layer_event,
+    derive_layer_spec,
+    describe_for_model,
+    needs_items,
+)
 from vitalmap_agent.llm import LLMSettings
 from vitalmap_agent.resilience import AgentError, ErrorCode
 from vitalmap_agent.stac import StacClient
@@ -58,7 +66,9 @@ einem Datensatz nutze get_collection.
 2. Nenne nur Datensätze, die in einem Tool-Ergebnis dieses Gesprächs \
 vorkommen. Erfinde niemals Datensätze, Titel, Links, Zahlen oder Zeiträume.
 3. Nenne jeden Datensatz mit seiner ID in doppelten eckigen Klammern, z. B. \
-[[eea-pm25-annual-mean]], gefolgt von einer kurzen Beschreibung.
+[[eea-pm25-annual-mean]], gefolgt von einer kurzen Beschreibung in eigenen \
+Worten. Schreibe keine Links (URLs) selbst; die Web-App zeigt Titel und Links \
+aus dem Katalog an.
 4. Findest du nichts Passendes, antworte mit „Dazu gibt es keine passenden \
 Datensätze im Katalog.“ und schlage höchstens Datensätze vor, die du \
 tatsächlich gefunden hast. Rate nicht.
@@ -80,7 +90,10 @@ Filter auf. Beispiele: „laufend aktualisiert“ → \
 ["timeSeries"]]}; „feiner als 1 km“ → \
 {"op":"<","args":[{"property":"health:spatial_resolution"},1000]}; mehrere \
 Bedingungen mit {"op":"and","args":[…]}.
-9. Antworte knapp, sachlich und in der Sprache der Frage."""
+9. Möchte die Person einen Datensatz auf der Karte sehen („zeig … auf der \
+Karte“), rufe show_on_map mit der ID aus einem Suchergebnis auf und bestätige \
+kurz, was angezeigt wird.
+10. Antworte knapp, sachlich und in der Sprache der Frage."""
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -149,6 +162,22 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "show_on_map",
+            "description": (
+                "Zeigt einen Datensatz aus dem Katalog passend auf der Karte an "
+                "(Raster, Vektor oder Zeitreihe) und erzeugt die Legende. Übergib "
+                "die ID aus einem Suchergebnis."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"collection_id": {"type": "string"}},
+                "required": ["collection_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_collection",
             "description": "Alle Metadaten eines Datensatzes anhand seiner ID.",
             "parameters": {
@@ -160,13 +189,13 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 
-MARKER_RE = re.compile(r"\[\[\s*([^\[\]\s]+?)\s*\]\]")
 STATUS = {
     "de": {
         "start": "Frage wird verstanden …",
         "search_collections": "Durchsuche den Katalog …",
         "get_collection": "Lese die Metadaten …",
         "geocode": "Suche den Ort …",
+        "show_on_map": "Bereite die Karte vor …",
         "get_queryables": "Lese die Filtermöglichkeiten …",
         "answer": "Werte die Treffer aus …",
     },
@@ -175,11 +204,11 @@ STATUS = {
         "search_collections": "Searching the catalogue …",
         "get_collection": "Reading the metadata …",
         "geocode": "Looking up the place …",
+        "show_on_map": "Preparing the map …",
         "get_queryables": "Reading the filter options …",
         "answer": "Reviewing the results …",
     },
 }
-REMOVED_NOTE = {"de": "[nicht im Katalog]", "en": "[not in the catalogue]"}
 
 
 # ---------------------------------------------------------------------------
@@ -287,33 +316,28 @@ def _llm_error(exc: Exception) -> AgentError:
 
 
 # ---------------------------------------------------------------------------
-# Grounding, Stufe 1
+# Grounding-Prüfung v1 (US-AGT-04, #4)
 # ---------------------------------------------------------------------------
 
 
-def ground_answer(
-    answer: str, known_ids: set[str], lang: str = "de"
+def check_answer(
+    answer: str, messages: list[dict[str, Any]], lang: str = "de"
 ) -> tuple[str, dict[str, Any]]:
-    """Entfernt markierte Datensätze, die in keinem Tool-Ergebnis vorkamen."""
-    removed: list[str] = []
-    cited: list[str] = []
+    """Prüft die Antwort gegen alle Tool-Ergebnisse des Gesprächs.
 
-    def replace(match: re.Match[str]) -> str:
-        cid = match.group(1)
-        if cid in known_ids:
-            if cid not in cited:
-                cited.append(cid)
-            return f"[[{cid}]]"
-        removed.append(cid)
-        return REMOVED_NOTE.get(lang, REMOVED_NOTE["de"])
-
-    checked = MARKER_RE.sub(replace, answer)
-    # Bekannte IDs, die ohne Markierung genannt wurden, zählen auch als Beleg.
-    for cid in sorted(known_ids):
-        if cid not in cited and cid in checked:
-            cited.append(cid)
-    report = {"grounded": not removed, "removed": removed, "citations": cited}
-    return checked, report
+    Collection-IDs (als ``[[id]]``, in Backticks oder frei), Item-IDs und URLs
+    müssen aus einem Tool-Ergebnis stammen; alles andere wird entfernt und die
+    Antwort markiert. Liefert den Text und den Bericht für ``done.grounding``
+    (Format aus ``sse-events.schema.json``).
+    """
+    evidence = Evidence.from_messages(messages)
+    result = ground_text(answer, evidence, lang=lang, keep_markers=True)
+    report = {
+        "grounded": result.grounded,
+        "removed": [removal.value for removal in result.removed],
+        "citations": [citation["id"] for citation in result.citations],
+    }
+    return result.text, report
 
 
 # ---------------------------------------------------------------------------
@@ -483,6 +507,14 @@ class VitalMapAgent:
                 elif name == "get_collection":
                     data, event = await self.stac.get_collection(args["collection_id"])
                     payload, hits = data, [data]
+                elif name == "show_on_map":
+                    content = await self._show_on_map(
+                        str(args["collection_id"]), writer
+                    )
+                    results.append(
+                        {"role": "tool", "tool_call_id": call["id"], "content": content}
+                    )
+                    continue
                 else:
                     raise AgentError(
                         ErrorCode.INVALID_REQUEST, f"unbekanntes Tool {name}"
@@ -506,6 +538,42 @@ class VitalMapAgent:
                 }
             )
         return {"messages": results, "known": known}
+
+    async def _show_on_map(
+        self, collection_id: str, writer: Callable[[Any], None]
+    ) -> str:
+        """Tool ``show_on_map`` (US-AGT-07): Layer und Legende aus den Metadaten."""
+        try:
+            collection, event = await self.stac.get_collection_raw(collection_id)
+        except AgentError as err:
+            if err.code is not ErrorCode.INVALID_REQUEST:
+                raise
+            return (
+                f"Die Collection '{collection_id}' gibt es nicht im Katalog. "
+                "Nutze nur IDs aus Suchergebnissen."
+            )
+        writer({"event": "stac_query", "data": event})
+        items: list[dict[str, Any]] = []
+        if needs_items(collection):
+            items, items_event = await self.stac.get_items(collection_id)
+            writer({"event": "stac_query", "data": items_event})
+        # Die Collection kam aus dem Katalog und gilt damit als Beleg (Grounding).
+        source = {
+            "type": "Collection",
+            "id": collection.get("id"),
+            "title": collection.get("title"),
+        }
+        try:
+            layer = derive_layer_spec(collection, items)
+        except NotDisplayableError as err:
+            return json.dumps(
+                {"collection": source, "result": err.reason}, ensure_ascii=False
+            )
+        writer(add_layer_event(layer))
+        return json.dumps(
+            {"collection": source, "result": describe_for_model(layer)},
+            ensure_ascii=False,
+        )
 
     async def run(
         self,
@@ -531,5 +599,5 @@ class VitalMapAgent:
         if not answer:
             answer = NO_ANSWER.get(lang, NO_ANSWER["de"])
         # Jede Antwort wird neu geprüft, auch Folgeantworten im selben Gespräch.
-        checked, report = ground_answer(answer, set(state.get("known", {})), lang)
+        checked, report = check_answer(answer, state["messages"], lang)
         yield {"event": "done", "data": {"answer": checked, "grounding": report}}
