@@ -5,6 +5,7 @@ Voraussetzung: uniGPT-Schlüssel in der ``.env`` (siehe README, „uniGPT anbind
 Aufruf (im Ordner ``ai-agents/``)::
 
     python demo/run_demo.py                 # fünf Beispielfragen
+    python demo/run_demo.py --praesentation # Vorführmodus (auch per Doppelklick)
     python demo/run_demo.py --dialog        # eigene Fragen eintippen
     python demo/run_demo.py --testfragen    # alle 15 Fragen des Testkatalogs
     python demo/run_demo.py --stac-url http://localhost:8080   # echter Katalog
@@ -33,6 +34,53 @@ QUESTIONS = [
     "Gibt es Daten zu Masernfällen in Bayern?",
 ]
 
+# Was jede Beispielfrage zeigt; erscheint im Vorführmodus vor der Frage.
+SHOWS = [
+    "Ort und Zeitraum werden zur Suchanfrage (geocode + STAC).",
+    "Echte Grenze eines Kreises aus OpenStreetMap.",
+    "Filter auf die Health-Felder der STAC Health Extension.",
+    "Datensatz als Kartenebene mit Legende (map_action).",
+    "Fallenfrage: Daten, die es nicht gibt. Der Agent erfindet nichts.",
+]
+
+INTRO = """
+============================================================
+  VitalMap – KI-Agent (Team VitalSTAC, Geosoftware II)
+============================================================
+  Fragen in natürlicher Sprache -> Suche im Gesundheitsdaten-Katalog
+  Sprachmodell: {model} über uniGPT (Uni Münster)
+  Katalog:      {catalog}
+
+  Der Agent löst Orte auf, setzt Filter, zeigt Daten auf der
+  Karte und nennt nur Datensätze, die wirklich im Katalog stehen.
+============================================================"""
+
+
+def presentation(cli: list[str], env: dict[str, str], info: dict) -> None:
+    """Vorführmodus: Frage für Frage per Enter, danach eigene Fragen."""
+    catalog = (
+        "Demo-Katalog, 6 Beispieldatensätze"
+        if "8081" in info["stac_api"]
+        else (info["stac_api"])
+    )
+    print(INTRO.format(model=info["model"], catalog=catalog), flush=True)
+    for number, (question, shows) in enumerate(zip(QUESTIONS, SHOWS, strict=True), 1):
+        print(f"\n[{number}/{len(QUESTIONS)}] {question}")
+        print(f"      zeigt: {shows}")
+        try:
+            answer = input(
+                "      Enter = stellen, s = überspringen, e = eigene Fragen: "
+            )
+        except EOFError:
+            return
+        if answer.strip().lower() == "e":
+            break
+        if answer.strip().lower() == "s":
+            continue
+        subprocess.run([*cli, question], cwd=ROOT, env=env)
+    print("\nEigene Fragen stellen (Folgefragen merken sich den Verlauf):", flush=True)
+    subprocess.run(cli, cwd=ROOT, env=env)
+
 
 def wait_for(url: str, seconds: float = 20.0) -> bool:
     deadline = time.monotonic() + seconds
@@ -58,6 +106,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dialog", action="store_true", help="eigene Fragen stellen")
     parser.add_argument(
+        "--praesentation",
+        action="store_true",
+        help="Vorführmodus: Beispielfragen per Enter, danach eigene Fragen",
+    )
+    parser.add_argument(
         "--testfragen", action="store_true", help="Testkatalog auswerten (#8)"
     )
     parser.add_argument("--stac-url", default="", help="echter Katalog statt Demo")
@@ -82,10 +135,11 @@ def main() -> int:
             print("Agent startet nicht (uniGPT-Schlüssel in der .env?).")
             return 1
         info = httpx.get(health).json()
-        print(
-            f"Agent läuft: Modell {info['model']}, Katalog {info['stac_api']}",
-            flush=True,
-        )
+        if not args.praesentation:
+            print(
+                f"Agent läuft: Modell {info['model']}, Katalog {info['stac_api']}",
+                flush=True,
+            )
 
         cli = [sys.executable, "-m", "vitalmap_agent.cli"]
         cli += ["--url", f"http://127.0.0.1:{port}/api/agent/chat"]
@@ -94,7 +148,9 @@ def main() -> int:
             run = [sys.executable, "eval/run_testfragen.py", "--label", label]
             run += ["--url", f"http://127.0.0.1:{port}/api/agent/chat"]
             return subprocess.run(run, cwd=ROOT, env=env).returncode
-        if args.dialog:
+        if args.praesentation:
+            presentation(cli, env, info)
+        elif args.dialog:
             subprocess.run(cli, cwd=ROOT, env=env)
         else:
             for question in QUESTIONS:
@@ -108,4 +164,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:  # Strg+C: Server sind im finally schon beendet
+        print("\nDemo beendet.")
+        raise SystemExit(0) from None

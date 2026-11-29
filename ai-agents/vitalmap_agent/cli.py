@@ -152,7 +152,10 @@ async def main() -> int:
                 return 0
             print("VitalMap-Agent – Fragen eingeben, leere Zeile beendet.")
             while True:
-                question = input(f"\n{BOLD}> {RESET}").strip()
+                try:
+                    question = input(f"\n{BOLD}> {RESET}").strip()
+                except EOFError:  # Eingabe beendet (z. B. Strg+Z/Strg+D)
+                    return 0
                 if not question:
                     return 0
                 await ask(client, args.url, session_id, question, args.lang)
@@ -166,7 +169,10 @@ def run() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     if os.name == "nt":
         os.system("")  # ANSI-Farben in der Windows-Konsole einschalten
-    raise SystemExit(asyncio.run(main()))
+    try:
+        raise SystemExit(asyncio.run(main()))
+    except KeyboardInterrupt:  # Strg+C beendet ohne Fehlermeldung
+        raise SystemExit(0) from None
 
 
 if __name__ == "__main__":

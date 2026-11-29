@@ -7,10 +7,27 @@ selbst im Katalog, antwortet und belegt jeden genannten Datensatz.
 
 1. uniGPT-Schlüssel in der `.env` im Wurzelverzeichnis (`LLM_API_KEY`), siehe
    `ai-agents/README.md`, Abschnitt „uniGPT anbinden“.
-2. Im Ordner `ai-agents/`: `python -m venv .venv`, aktivieren,
-   `pip install -e ".[dev]"`.
+2. Python 3.12. Die Python-Umgebung richtet die Startdatei beim ersten Start
+   selbst ein.
 
-## Vorführung ohne Docker
+## Vorführung per Doppelklick
+
+- **Windows:** `ai-agents/demo/Demo starten.bat` doppelklicken.
+- **macOS/Linux:** `sh ai-agents/demo/demo_starten.sh`
+
+Ablauf im Vorführmodus:
+
+1. Eine Übersicht zeigt Modell und Katalog.
+2. Die fünf Beispielfragen kommen nacheinander, jeweils mit dem Hinweis, was
+   sie zeigen. **Enter** stellt die Frage, **s** überspringt sie, **e** springt
+   zu eigenen Fragen.
+3. Danach können Zuschauer eigene Fragen stellen; Folgefragen merken sich den
+   Verlauf. Eine leere Zeile beendet die Demo, die Server stoppen dann von selbst.
+
+Der Agent braucht Internet (uniGPT im Uni-Netz bzw. über das Internet,
+Nominatim für Ortsnamen).
+
+## Vorführung im Terminal
 
 Im Ordner `ai-agents/`:
 
