@@ -3,8 +3,9 @@
 Ersetzt **nicht** den echten Katalog (stac-fastapi-pgstac aus ``docker/``),
 sondern erlaubt, den Agenten ohne Docker zu zeigen. Er liefert die sechs
 Beispieldatensätze aus ``demo/collections/`` und versteht die Parameter, die
-der Agent nutzt: ``q``, ``bbox``, ``datetime``, ``limit`` und einfache
-CQL2-JSON-Filter (``and``, ``or``, ``=``, ``in``, ``a_contains``).
+der Agent nutzt: ``q``, ``bbox``, ``datetime``, ``limit``, ``/queryables`` und
+einfache CQL2-JSON-Filter (``and``, ``or``, ``not``, Vergleiche, ``in``,
+``a_contains``, ``a_overlaps``).
 
 Starten (im Ordner ``ai-agents/``)::
 
@@ -72,15 +73,28 @@ def evaluate(node: dict[str, Any], c: dict[str, Any]) -> bool:
         return any(evaluate(a, c) for a in args)
     if op == "not":
         return not evaluate(args[0], c)
-    if op in ("=", "in", "a_contains"):
+    if op in ("=", "<>", "<", "<=", ">", ">=", "in", "a_contains", "a_overlaps"):
         prop = args[0].get("property") if isinstance(args[0], dict) else None
         if prop is None:
             raise ValueError("erstes Argument muss eine property sein")
         value = c.get(prop)
         if op == "=":
             return value == args[1]
+        if op == "<>":
+            return value != args[1]
+        if op in ("<", "<=", ">", ">="):
+            if not isinstance(value, (int, float)):
+                return False
+            return {
+                "<": value < args[1],
+                "<=": value <= args[1],
+                ">": value > args[1],
+                ">=": value >= args[1],
+            }[op]
         if op == "in":
             return value in args[1]
+        if op == "a_overlaps":
+            return isinstance(value, list) and any(w in value for w in args[1])
         wanted = args[1] if isinstance(args[1], list) else [args[1]]
         return isinstance(value, list) and all(w in value for w in wanted)
     raise ValueError(f"Operator {op!r} wird im Demo-Katalog nicht unterstützt")
@@ -98,6 +112,24 @@ def landing() -> dict[str, Any]:
         "description": "Demo-Katalog (Stellvertreter für stac-fastapi-pgstac)",
         "stac_version": "1.1.0",
         "links": [],
+    }
+
+
+@app.get("/queryables")
+def queryables() -> dict[str, Any]:
+    """Filterbare Felder, wie sie pgstac nach ``load_queryables`` liefert."""
+    from vitalmap_agent.stac import HEALTH_QUERYABLES
+
+    return {
+        "$schema": "https://json-schema.org/draft/2019-09/schema",
+        "type": "object",
+        "title": "VitalMap Demo-Katalog",
+        "properties": {
+            "id": {"type": "string"},
+            "datetime": {"type": "string", "format": "date-time"},
+            **HEALTH_QUERYABLES,
+        },
+        "additionalProperties": True,
     }
 
 

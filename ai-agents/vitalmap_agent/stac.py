@@ -31,6 +31,89 @@ HEALTH_FIELDS = (
     "health:format",
 )
 
+# Filterbare Health-Felder laut Pflichtenheft 3.3 und 3.7. Sie gelten, solange
+# /queryables der STAC API die Felder noch nicht liefert; Angaben der API haben
+# Vorrang.
+HEALTH_QUERYABLES: dict[str, dict[str, Any]] = {
+    "health:status": {
+        "type": "string",
+        "enum": [
+            "completed",
+            "onGoing",
+            "planned",
+            "underDevelopment",
+            "historicalArchive",
+            "obsolete",
+        ],
+        "description": "Bearbeitungsstand (ISO 19115 MD_ProgressCode)",
+    },
+    "health:update_frequency": {
+        "type": "string",
+        "enum": [
+            "continual",
+            "daily",
+            "weekly",
+            "fortnightly",
+            "monthly",
+            "quarterly",
+            "biannually",
+            "annually",
+            "asNeeded",
+            "irregular",
+            "notPlanned",
+            "unknown",
+        ],
+        "description": "Aktualisierung (ISO 19115 MD_MaintenanceFrequencyCode)",
+    },
+    "health:representation_type": {
+        "type": "array",
+        "items": {
+            "type": "string",
+            "enum": [
+                "vector",
+                "grid",
+                "textTable",
+                "tin",
+                "stereoModel",
+                "video",
+                "timeSeries",
+            ],
+        },
+        "description": "Räumliche Struktur, ggf. timeSeries; Filter mit a_contains",
+    },
+    "health:spatial_resolution": {
+        "type": "number",
+        "description": "Rasterweite in Metern",
+    },
+    "health:temporal_resolution": {
+        "type": "string",
+        "description": "Abstand der Zeitschritte als ISO-8601-Dauer, z. B. P1D",
+    },
+    "health:scale": {"type": "integer", "description": "Maßstabszahl (Nenner)"},
+    "health:format": {
+        "type": "array",
+        "items": {
+            "type": "string",
+            "enum": [
+                "COG",
+                "GeoTIFF",
+                "NetCDF",
+                "Zarr",
+                "GeoJSON",
+                "FlatGeobuf",
+                "GeoParquet",
+                "GeoPackage",
+                "Shapefile",
+                "CSV",
+                "XLSX",
+                "Database",
+                "API",
+            ],
+        },
+        "description": "Datenformat; Filter mit a_contains",
+    },
+}
+
 
 def summarize(collection: dict[str, Any]) -> dict[str, Any]:
     """Kompakte Sicht auf eine Collection für das Sprachmodell."""
@@ -114,6 +197,40 @@ class StacClient:
             "collections": [{"id": s["id"], "title": s["title"]} for s in summaries],
         }
         return summaries, event
+
+    async def get_queryables(self) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Filterbare Felder und Wertelisten: ``GET /queryables`` (US-AGT-02).
+
+        Liefert die API noch keine Health-Felder (Queryables nicht geladen) oder
+        gibt es den Endpunkt nicht, gelten die Felder aus dem Pflichtenheft.
+        """
+        api_fields: dict[str, Any] = {}
+        try:
+            data = await self._get_json("/queryables", {}, "get_queryables")
+            api_fields = {
+                key: value
+                for key, value in (data.get("properties") or {}).items()
+                if key.startswith("health:")
+            }
+        except AgentError as err:
+            if err.code is not ErrorCode.INVALID_REQUEST:
+                raise
+        fields = {**HEALTH_QUERYABLES, **api_fields}
+        result = {
+            "queryables": fields,
+            "source": "STAC API" if api_fields else "Pflichtenheft 3.3",
+            "hint": (
+                "Filter als CQL2-JSON im Parameter filter von search_collections. "
+                "Listenfelder mit a_contains, Zahlen mit <, <=, >, >=."
+            ),
+        }
+        event = {
+            "method": "GET",
+            "url": self._url("/queryables", {}),
+            "body": None,
+            "collections": [],
+        }
+        return result, event
 
     async def get_collection(
         self, collection_id: str

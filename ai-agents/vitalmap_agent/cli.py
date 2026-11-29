@@ -71,6 +71,10 @@ async def ask(
                     print(f"{CYAN}    Treffer: {hit['id']} – {hit.get('title')}{RESET}")
                 if not hits:
                     print(f"{CYAN}    keine Treffer{RESET}")
+            elif kind == "clarify":
+                print(f"{BOLD}  Rückfrage: {data.get('question')}{RESET}")
+                for number, option in enumerate(data.get("options", []), 1):
+                    print(f"    {number}) {option.get('label')}")
             elif kind == "token":
                 if not streamed:
                     print(f"\n{BOLD}Antwort:{RESET} ", end="")

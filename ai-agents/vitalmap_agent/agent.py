@@ -33,13 +33,18 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 
+from vitalmap_agent.geocode import Geocoder, get_geocoder
 from vitalmap_agent.llm import LLMSettings
 from vitalmap_agent.resilience import AgentError, ErrorCode
 from vitalmap_agent.stac import StacClient
 
 logger = logging.getLogger(__name__)
 
-MAX_TOOL_ROUNDS = 5
+MAX_TOOL_ROUNDS = 4
+NO_ANSWER = {
+    "de": "Dazu habe ich keine passenden Datensätze im Katalog gefunden.",
+    "en": "I found no matching datasets in the catalogue.",
+}
 WORLD_BBOX = [-180.0, -90.0, 180.0, 90.0]
 
 SYSTEM_PROMPT = """\
@@ -57,14 +62,25 @@ vorkommen. Erfinde niemals Datensätze, Titel, Links, Zahlen oder Zeiträume.
 4. Findest du nichts Passendes, antworte mit „Dazu gibt es keine passenden \
 Datensätze im Katalog.“ und schlage höchstens Datensätze vor, die du \
 tatsächlich gefunden hast. Rate nicht.
-5. Nennt die Frage einen Ort, setze bbox selbst als [West, Süd, Ost, Nord] \
-in WGS84 (eine grobe Umrandung reicht) und sage, welches Gebiet du gesucht hast.
+5. Nennt die Frage einen Ort, löse ihn zuerst allein mit geocode auf (übergib \
+nur den Ortsnamen) und suche erst danach mit der gelieferten BBox. Sage, welches \
+Gebiet du gesucht hast. Meldet geocode „Mehrdeutig“, frage nach, welcher Ort \
+gemeint ist, und suche noch nicht.
 6. Nennt die Frage einen Zeitraum, setze datetime als Intervall, z. B. \
 2020-01-01/2023-12-31.
 7. Der Suchbegriff q ist ein kurzes Stichwort (z. B. PM2.5, Hausärzte, \
-Hitze). Bleibt die Suche leer, versuche einmal ein anderes Stichwort oder \
-lass bbox und datetime weg.
-8. Antworte knapp, sachlich und in der Sprache der Frage."""
+Hitze). Bleibt die Suche leer, versuche höchstens zwei andere Stichworte \
+(gern in einem Zug) oder lass bbox und datetime weg; danach antworte.
+8. Einschränkungen zu Status, Aktualisierung, Repräsentationstyp, Auflösung, \
+Maßstab oder Format setzt du als CQL2-JSON-filter auf die health:-Felder. \
+Zulässige Felder und Werte liefert get_queryables; rufe es vor dem ersten \
+Filter auf. Beispiele: „laufend aktualisiert“ → \
+{"op":"=","args":[{"property":"health:status"},"onGoing"]}; „Zeitreihen“ → \
+{"op":"a_contains","args":[{"property":"health:representation_type"},\
+["timeSeries"]]}; „feiner als 1 km“ → \
+{"op":"<","args":[{"property":"health:spatial_resolution"},1000]}; mehrere \
+Bedingungen mit {"op":"and","args":[…]}.
+9. Antworte knapp, sachlich und in der Sprache der Frage."""
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -106,6 +122,33 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "geocode",
+            "description": (
+                "Löst einen Ortsnamen in eine BBox auf, z. B. 'Münster' oder "
+                "'Kreis Steinfurt'. Übergib NUR den Ortsnamen, nie die ganze "
+                "Frage. Bei mehrdeutigen Namen kommt eine Auswahl zurück."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"place": {"type": "string"}},
+                "required": ["place"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_queryables",
+            "description": (
+                "Filterbare Health-Felder des Katalogs mit Typ und zulässigen "
+                "Werten, für den Parameter filter von search_collections."
+            ),
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_collection",
             "description": "Alle Metadaten eines Datensatzes anhand seiner ID.",
             "parameters": {
@@ -123,12 +166,16 @@ STATUS = {
         "start": "Frage wird verstanden …",
         "search_collections": "Durchsuche den Katalog …",
         "get_collection": "Lese die Metadaten …",
+        "geocode": "Suche den Ort …",
+        "get_queryables": "Lese die Filtermöglichkeiten …",
         "answer": "Werte die Treffer aus …",
     },
     "en": {
         "start": "Understanding the question …",
         "search_collections": "Searching the catalogue …",
         "get_collection": "Reading the metadata …",
+        "geocode": "Looking up the place …",
+        "get_queryables": "Reading the filter options …",
         "answer": "Reviewing the results …",
     },
 }
@@ -177,12 +224,13 @@ class OpenAIBackend:
             try:
                 content: list[str] = []
                 calls: dict[int, dict[str, Any]] = {}
+                options: dict[str, Any] = {"tools": tools} if tools else {}
                 stream = await self.client.chat.completions.create(
                     model=self.settings.model,
                     messages=messages,
-                    tools=tools,
                     temperature=0.2,
                     stream=True,
+                    **options,
                 )
                 async for chunk in stream:
                     if not chunk.choices:
@@ -311,9 +359,15 @@ def _context_note(context: dict[str, Any] | None) -> str:
 class VitalMapAgent:
     """Baut den Graphen und liefert die SSE-Ereignisse einer Anfrage."""
 
-    def __init__(self, backend: ChatBackend, stac: StacClient) -> None:
+    def __init__(
+        self,
+        backend: ChatBackend,
+        stac: StacClient,
+        geocoder: Geocoder | None = None,
+    ) -> None:
         self.backend = backend
         self.stac = stac
+        self.geocoder = geocoder or get_geocoder()
         self.graph = self._build()
 
     def _build(self) -> Any:
@@ -328,7 +382,9 @@ class VitalMapAgent:
     @staticmethod
     def _route(state: AgentState) -> str:
         last = state["messages"][-1]
-        if last.get("tool_calls") and state.get("rounds", 0) < MAX_TOOL_ROUNDS:
+        # Auch nach der letzten erlaubten Runde werden die Tools noch ausgeführt;
+        # danach bekommt das Modell keine Tools mehr und muss antworten.
+        if last.get("tool_calls") and state.get("rounds", 0) <= MAX_TOOL_ROUNDS + 1:
             return "tools"
         return END
 
@@ -352,8 +408,24 @@ class VitalMapAgent:
         lang = state.get("lang", "de")
         results: list[dict[str, Any]] = []
         known: dict[str, str] = {}
-        for call in state["messages"][-1].get("tool_calls", []):
+        calls = state["messages"][-1].get("tool_calls", [])
+        # Erst den Ort auflösen, dann suchen: Ruft das Modell geocode und die
+        # Suche in einem Zug auf, fehlt der Suche sonst die BBox.
+        geocoding = any(c["function"]["name"] == "geocode" for c in calls)
+        for call in calls:
             name = call["function"]["name"]
+            if geocoding and name != "geocode":
+                results.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call["id"],
+                        "content": (
+                            "Nicht ausgeführt: Warte zuerst das Ergebnis von geocode "
+                            "ab und rufe das Tool dann mit der BBox erneut auf."
+                        ),
+                    }
+                )
+                continue
             writer(
                 {
                     "event": "status",
@@ -362,14 +434,51 @@ class VitalMapAgent:
             )
             try:
                 args = json.loads(call["function"]["arguments"] or "{}")
-                if name == "search_collections":
+                if name == "geocode":
+                    # Nur der Ortsname geht an Nominatim, nie die Frage (5.2).
+                    view = (state.get("context") or {}).get("bbox")
+                    view = None if not view or list(view) == WORLD_BBOX else view
+                    try:
+                        result = await self.geocoder.geocode(
+                            str(args["place"]),
+                            view_bbox=tuple(view) if view else None,
+                        )
+                    except AgentError:
+                        # Geocoder gestört: weiterarbeiten, statt die Frage abzubrechen.
+                        results.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": call["id"],
+                                "content": (
+                                    "Der Geocoder ist gerade nicht erreichbar. Setze "
+                                    "eine grobe BBox selbst und sage das."
+                                ),
+                            }
+                        )
+                        continue
+                    clarify = result.clarify_event(lang)
+                    if clarify:
+                        writer({"event": "clarify", "data": clarify})
+                    results.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": call["id"],
+                            "content": result.to_tool_content(),
+                        }
+                    )
+                    continue
+                if name == "get_queryables":
+                    data, event = await self.stac.get_queryables()
+                    payload: Any = data
+                    hits: list[dict[str, Any]] = []
+                elif name == "search_collections":
                     data, event = await self.stac.search_collections(
                         q=args.get("q"),
                         bbox=args.get("bbox"),
                         datetime=args.get("datetime"),
                         filter=args.get("filter"),
                     )
-                    payload: Any = {"collections": data, "count": len(data)}
+                    payload = {"collections": data, "count": len(data)}
                     hits = data
                 elif name == "get_collection":
                     data, event = await self.stac.get_collection(args["collection_id"])
@@ -418,7 +527,9 @@ class VitalMapAgent:
         async for event in self.graph.astream(inputs, config, stream_mode="custom"):
             yield event
         state = (await self.graph.aget_state(config)).values
-        answer = state["messages"][-1].get("content") or ""
+        answer = (state["messages"][-1].get("content") or "").strip()
+        if not answer:
+            answer = NO_ANSWER.get(lang, NO_ANSWER["de"])
         # Jede Antwort wird neu geprüft, auch Folgeantworten im selben Gespräch.
         checked, report = ground_answer(answer, set(state.get("known", {})), lang)
         yield {"event": "done", "data": {"answer": checked, "grounding": report}}

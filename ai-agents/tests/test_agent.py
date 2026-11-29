@@ -8,11 +8,13 @@ import json
 
 import httpx
 import pytest
+import respx
 
 from demo.stac_demo import app as demo_stac_app
 from vitalmap_agent.agent import VitalMapAgent, ground_answer
 from vitalmap_agent.api import create_app
 from vitalmap_agent.evaluation.sse import parse_sse_lines
+from vitalmap_agent.geocode import Place, choose
 from vitalmap_agent.resilience import AgentError, ErrorCode
 from vitalmap_agent.stac import StacClient
 
@@ -219,3 +221,141 @@ async def test_leere_frage_wird_abgelehnt():
     app = create_app(VitalMapAgent(ScriptedBackend(), demo_stac()))
     response, _ = await post_chat(app, {**REQUEST, "message": ""})
     assert response.status_code == 422
+
+
+# -- KW 49: Health-Filter und geocode -------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_queryables_kommen_aus_der_api():
+    result, event = await demo_stac().get_queryables()
+    assert result["source"] == "STAC API"
+    assert "onGoing" in result["queryables"]["health:status"]["enum"]
+    assert event["url"].endswith("/queryables")
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_queryables_ohne_endpunkt_nutzen_das_pflichtenheft():
+    respx.get("http://stac.test/queryables").mock(return_value=httpx.Response(404))
+    result, _ = await StacClient("http://stac.test").get_queryables()
+    assert result["source"] == "Pflichtenheft 3.3"
+    assert "timeSeries" in str(result["queryables"]["health:representation_type"])
+
+
+@pytest.mark.asyncio
+async def test_filter_laufend_aktualisierte_zeitreihen():
+    flt = {
+        "op": "and",
+        "args": [
+            {"op": "=", "args": [{"property": "health:status"}, "onGoing"]},
+            {
+                "op": "a_contains",
+                "args": [{"property": "health:representation_type"}, ["timeSeries"]],
+            },
+        ],
+    }
+    hits, _ = await demo_stac().search_collections(filter=flt)
+    assert [h["id"] for h in hits] == ["rki-covid19-incidence-districts"]
+
+
+@pytest.mark.asyncio
+async def test_filter_feiner_als_1_km():
+    flt = {"op": "<", "args": [{"property": "health:spatial_resolution"}, 1000]}
+    hits, _ = await demo_stac().search_collections(filter=flt)
+    assert [h["id"] for h in hits] == ["worldpop-deu-population"]
+
+
+class FakeGeocoder:
+    def __init__(self, places):
+        self.places = places
+        self.calls = []
+
+    async def geocode(self, query, *, view_bbox=None):
+        self.calls.append((query, view_bbox))
+        return choose(query, self.places, view_bbox)
+
+
+def place(name, label, bbox, importance, osm_id):
+    west, south, east, north = bbox
+    return Place(
+        id=f"R{osm_id}",
+        name=name,
+        label=label,
+        bbox=bbox,
+        lon=(west + east) / 2,
+        lat=(south + north) / 2,
+        kind="town",
+        importance=importance,
+    )
+
+
+def geocode_call(name):
+    return {
+        "id": "geo-1",
+        "type": "function",
+        "function": {"name": "geocode", "arguments": json.dumps({"place": name})},
+    }
+
+
+@pytest.mark.asyncio
+async def test_geocode_liefert_bbox_an_das_modell():
+    geocoder = FakeGeocoder(
+        [place("Münster", "Münster, NRW", (7.47, 51.84, 7.77, 52.06), 0.7, 1)]
+    )
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [geocode_call("Münster")]}, {"content": "ok"}
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac(), geocoder))
+    assert geocoder.calls == [("Münster", None)]
+    tool_message = backend.seen[1][-1]
+    assert "7.4700" in tool_message["content"] and "52.0600" in tool_message["content"]
+    assert "clarify" not in [e["event"] for e in events]
+
+
+@pytest.mark.asyncio
+async def test_mehrdeutiger_ort_fuehrt_zur_rueckfrage(interface_validator):
+    geocoder = FakeGeocoder(
+        [
+            place(
+                "Neustadt", "Neustadt an der Weinstraße", (8.0, 49.3, 8.3, 49.4), 0.6, 1
+            ),
+            place(
+                "Neustadt", "Neustadt in Holstein", (10.7, 54.0, 10.9, 54.2), 0.55, 2
+            ),
+        ]
+    )
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [geocode_call("Neustadt")]},
+        {"content": "Welches Neustadt meinen Sie?"},
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac(), geocoder))
+    clarify = [e for e in events if e["event"] == "clarify"]
+    assert len(clarify) == 1 and len(clarify[0]["data"]["options"]) == 2
+    interface_validator("sse-events").validate(clarify[0])
+    assert "Mehrdeutig" in backend.seen[1][-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_suche_wartet_auf_geocode():
+    geocoder = FakeGeocoder(
+        [place("NRW", "Nordrhein-Westfalen", (5.87, 50.32, 9.46, 52.53), 0.8, 3)]
+    )
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [geocode_call("NRW"), {**PM25_CALL}]},
+        {"content": "ok"},
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac(), geocoder))
+    assert "stac_query" not in [e["event"] for e in events]
+    assert "Warte zuerst" in backend.seen[1][-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_leere_antwort_nach_vielen_runden_wird_ersetzt():
+    endless = [{"content": None, "tool_calls": [PM25_CALL]}] * 7
+    backend = ScriptedBackend(*endless, {"content": ""})
+    events = await collect(VitalMapAgent(backend, demo_stac()))
+    assert events[-1]["data"]["answer"].startswith("Dazu habe ich keine passenden")
+    assert (
+        backend.seen[-1] is not None
+    )  # letzter Aufruf ohne Tools beendet die Schleife
