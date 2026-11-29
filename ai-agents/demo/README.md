@@ -1,7 +1,7 @@
 # Demo: KI-Agent mit uniGPT im Terminal
 
-Zeigt in wenigen Minuten, was der Agent kann: Er versteht eine Frage, sucht
-selbst im Katalog, antwortet und belegt jeden genannten Datensatz.
+Kurze Vorführung: Der Agent versteht eine Frage, sucht selbst im Katalog,
+antwortet und belegt jeden genannten Datensatz.
 
 ## Vorbereitung (einmalig)
 
@@ -10,60 +10,42 @@ selbst im Katalog, antwortet und belegt jeden genannten Datensatz.
 2. Python 3.12. Die Python-Umgebung richtet die Startdatei beim ersten Start
    selbst ein.
 
-## Vorführung per Doppelklick
+## Starten
 
 - **Windows:** `ai-agents/demo/Demo starten.bat` doppelklicken.
 - **macOS/Linux:** `sh ai-agents/demo/demo_starten.sh`
+- **Terminal** (im Ordner `ai-agents/`): `python demo/run_demo.py`
 
-Ablauf im Vorführmodus:
+Das startet den Demo-Katalog (6 Beispieldatensätze, Port 8081) und den Agenten
+(Port 8000) und öffnet den Dialog. Fragen eintippen, Folgefragen merken sich
+den Verlauf. Eine leere Zeile beendet die Demo, die Server stoppen dann von
+selbst. Der Agent braucht Internet (uniGPT, Nominatim für Ortsnamen).
 
-1. Eine Übersicht zeigt Modell und Katalog.
-2. Die fünf Beispielfragen kommen nacheinander, jeweils mit dem Hinweis, was
-   sie zeigen. **Enter** stellt die Frage, **s** überspringt sie, **e** springt
-   zu eigenen Fragen.
-3. Danach können Zuschauer eigene Fragen stellen; Folgefragen merken sich den
-   Verlauf. Eine leere Zeile beendet die Demo, die Server stoppen dann von selbst.
+**Beispielfragen zum Kopieren: [`beispielfragen.md`](beispielfragen.md)**
 
-Der Agent braucht Internet (uniGPT im Uni-Netz bzw. über das Internet,
-Nominatim für Ortsnamen).
-
-## Vorführung im Terminal
-
-Im Ordner `ai-agents/`:
-
-```bash
-python demo/run_demo.py               # fünf Beispielfragen, ca. 15 s
-python demo/run_demo.py --dialog      # eigene Fragen, Folgefragen merken sich den Verlauf
-python demo/run_demo.py --testfragen  # alle 15 Testfragen mit Bewertung, ca. 1 min
-```
-
-Das Skript startet den Demo-Katalog (6 Beispieldatensätze, Port 8081) und den
-Agenten (Port 8000), stellt die Fragen und beendet beides wieder.
+`python demo/run_demo.py --testfragen` wertet alle 15 Fragen des Testkatalogs
+aus (ca. 1 min).
 
 ## Was man sieht
 
-| Zeile im Terminal | Bedeutung |
+```text
+> Welche Datensätze zeigen PM2.5 in NRW für 2020–2023?
+  ...
+  Katalog: /collections  q=PM2.5  bbox=5.87,50.32,9.46,52.53  datetime=...  ->  1 Treffer
+
+Im Katalog gibt es dazu den Datensatz ...
+
+  Belegt: eea-pm25-annual-mean
+```
+
+| Zeile | Bedeutung |
 | --- | --- |
-| `… Suche den Ort …` | geocode: Nominatim löst den Ortsnamen in ein Gebiet auf |
-| `… Durchsuche den Katalog …` | Statusmeldung, kommt nach weniger als 1 s |
-| `STAC-Anfrage: GET …/collections?q=PM2.5&bbox=…&datetime=…` | die Anfrage, die DeepSeek selbst gebaut hat |
-| `STAC-Anfrage: GET …/collections?filter=…` | Health-Filter als CQL2-JSON, z. B. nur laufend aktualisierte Zeitreihen |
-| `Treffer: eea-pm25-annual-mean – …` | was der Katalog geliefert hat |
-| `Rückfrage: Welchen Ort meinen Sie …` | mehrdeutiger Ort; die Web-App zeigt das als Auswahlliste |
-| `Karte: Ebene „…“ (grid)` mit Zeitschritten und Legende | `map_action`: was die Web-App auf der Karte anzeigt (Einheit, Wertebereich, Farbskala, Quelle, Lizenz) |
-| `Antwort: …` | die Antwort, Wort für Wort gestreamt |
-| `✓ Grounding: … belegt` | jeder genannte Datensatz stammt aus dem Katalog |
-| `✗ entfernt (nicht im Katalog)` | die Prüfung hat einen erfundenen Datensatz oder Link gestrichen |
-
-Gute Fragen für die Vorführung:
-
-- „Welche Datensätze zeigen PM2.5 in NRW für 2020–2023?“: Ort (geocode) und Zeitraum werden zur Suchanfrage.
-- „Welche Daten gibt es für den Kreis Steinfurt?“: echte Grenze des Kreises aus Nominatim.
-- „Zeig mir nur laufend aktualisierte Zeitreihen.“: Health-Filter auf `health:status` und `health:representation_type`.
-- „Zeig mir die Feinstaubbelastung auf der Karte.“: Raster-Layer mit vier Zeitschritten und Legende.
-- „Gibt es Daten zu Krankenhäusern in Neustadt?“: mehrdeutiger Ort, der Agent fragt nach.
-- „Gibt es Daten zu Masernfällen in Bayern?“: Fallenfrage; der Agent sagt ehrlich, dass es nichts gibt.
-- Im Dialog nach der PM2.5-Frage: „Und nur für 2022?“: Folgefrage mit Verlauf.
+| `Katalog: /collections q=… bbox=… datetime=…` | STAC-Anfrage, die das Sprachmodell selbst gebaut hat (Ort über Nominatim aufgelöst) |
+| `Katalog: … filter=…` | Filter auf die Health-Felder als CQL2-JSON |
+| `Rückfrage: …` | mehrdeutiger Ort; die Web-App zeigt das als Auswahlliste |
+| `Karte: „…“ (grid), 2020–2023` | Ebene, die die Web-App auf der Karte anzeigen würde |
+| `Belegt: …` | diese Datensätze stehen wirklich im Katalog |
+| `Entfernt (nicht im Katalog): …` | die Prüfung hat einen erfundenen Datensatz oder Link gestrichen |
 
 ## Mit dem echten Katalog
 

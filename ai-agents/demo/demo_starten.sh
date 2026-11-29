@@ -16,4 +16,4 @@ if ! grep -q "^LLM_API_KEY=sk-" ../.env 2>/dev/null; then
   exit 1
 fi
 
-.venv/bin/python demo/run_demo.py --praesentation
+.venv/bin/python demo/run_demo.py

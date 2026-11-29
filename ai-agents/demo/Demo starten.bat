@@ -1,7 +1,7 @@
 @echo off
 rem Vorfuehrung des VitalMap-Agenten per Doppelklick (Windows).
-rem Startet Demo-Katalog und Agenten, stellt die Beispielfragen per Enter
-rem und erlaubt danach eigene Fragen.
+rem Startet Demo-Katalog und Agenten und oeffnet den Dialog.
+rem Beispielfragen stehen in demo\beispielfragen.md
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0.."
@@ -24,6 +24,6 @@ if errorlevel 1 (
   exit /b 1
 )
 
-".venv\Scripts\python.exe" demo\run_demo.py --praesentation
+".venv\Scripts\python.exe" demo\run_demo.py
 echo.
 pause
