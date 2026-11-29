@@ -123,7 +123,6 @@ async def main() -> int:
                 return 0
             print("VitalMap – KI-Agent (Geosoftware II)")
             print("Frage eingeben, leere Zeile beendet.")
-            print("Beispielfragen: demo/beispielfragen.md")
             while True:
                 try:
                     question = input("\n> ").strip()
