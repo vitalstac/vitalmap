@@ -9,7 +9,7 @@ Format steht in `schemas/interfaces/` (Issue #2).
 | Pfad | Inhalt | Issue |
 | --- | --- | --- |
 | `vitalmap_agent/api.py` | FastAPI-Dienst, `POST /api/agent/chat` mit SSE, `GET /api/agent/health` | US-AGT-01 |
-| `vitalmap_agent/agent.py` | LangGraph-Graph (Modell ↔ Tools), Verlauf je Session | US-AGT-01, -05 |
+| `vitalmap_agent/agent.py` | LangGraph-Graph (Modell ↔ Tools), Verlauf je Session, Ablauf nach 24 h | US-AGT-01, -05 |
 | `vitalmap_agent/grounding.py` | Grounding-Prüfung v1: IDs, Item-IDs und URLs nur aus Tool-Ergebnissen | US-AGT-04, #4 |
 | `vitalmap_agent/layers.py` | Tool `show_on_map`: Layer und Legende aus den STAC-Metadaten, `map_action` | US-AGT-07, #6 |
 | `vitalmap_agent/stac.py` | Tools `search_collections`, `get_collection` und `get_queryables` (Health-Filter) | US-AGT-01, -02 |
@@ -82,6 +82,7 @@ Ordner, werden sie übersprungen.
 | Variable | Standard | Bedeutung |
 | --- | --- | --- |
 | `AGENT_REQUEST_TIMEOUT_S` | `60` | Gesamtfrist je Nutzeranfrage (Pflichtenheft 5.1) |
+| `AGENT_SESSION_TTL_S` | `86400` | Verlauf einer Session wird nach 24 h ohne Anfrage gelöscht (Pflichtenheft 5.2) |
 | `AGENT_TOOL_TIMEOUT_S` | `15` | Zeitlimit je Tool-Versuch |
 | `AGENT_TOOL_MAX_ATTEMPTS` | `2` | 1 Versuch + 1 Wiederholung (US-AGT-08) |
 | `AGENT_TOOL_BACKOFF_S` | `0.5` | Pause vor der Wiederholung |
