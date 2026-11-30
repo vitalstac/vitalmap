@@ -121,6 +121,7 @@ def summarize(collection: dict[str, Any]) -> dict[str, Any]:
     bbox = (extent.get("spatial", {}).get("bbox") or [None])[0]
     interval = (extent.get("temporal", {}).get("interval") or [[None, None]])[0]
     summary: dict[str, Any] = {
+        "type": "Collection",  # damit die Grounding-Prüfung den Titel belegt
         "id": collection.get("id"),
         "title": collection.get("title"),
         "description": (collection.get("description") or "")[:300],
@@ -231,6 +232,31 @@ class StacClient:
             "collections": [],
         }
         return result, event
+
+    async def get_collection_raw(
+        self, collection_id: str
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Vollständige Collection, z. B. für die Layer-Ableitung (show_on_map)."""
+        path = f"/collections/{collection_id}"
+        data = await self._get_json(path, {}, "show_on_map")
+        event = {
+            "method": "GET",
+            "url": self._url(path, {}),
+            "body": None,
+            "collections": [{"id": data.get("id"), "title": data.get("title")}],
+        }
+        return data, event
+
+    async def get_items(
+        self, collection_id: str, limit: int = 100
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        """Items einer Collection (bei Rastern: ein Item je Zeitschritt)."""
+        path = f"/collections/{collection_id}/items"
+        params = {"limit": str(limit)}
+        data = await self._get_json(path, params, "show_on_map")
+        event = {"method": "GET", "url": self._url(path, params), "body": None}
+        event["collections"] = []
+        return list(data.get("features", [])), event
 
     async def get_collection(
         self, collection_id: str

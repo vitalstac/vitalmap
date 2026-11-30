@@ -11,7 +11,7 @@ import pytest
 import respx
 
 from demo.stac_demo import app as demo_stac_app
-from vitalmap_agent.agent import VitalMapAgent, ground_answer
+from vitalmap_agent.agent import VitalMapAgent, check_answer
 from vitalmap_agent.api import create_app
 from vitalmap_agent.evaluation.sse import parse_sse_lines
 from vitalmap_agent.geocode import Place, choose
@@ -98,13 +98,31 @@ async def test_ungueltiger_filter_ist_invalid_request():
     assert info.value.code == ErrorCode.INVALID_REQUEST
 
 
-# -- Grounding Stufe 1 ---------------------------------------------------------------
+# -- Grounding-Prüfung v1 (#4) -------------------------------------------------------
+
+TOOL_RESULT = {
+    "role": "tool",
+    "tool_call_id": "x",
+    "content": json.dumps(
+        {
+            "collections": [
+                {
+                    "type": "Collection",
+                    "id": "eea-pm25-annual-mean",
+                    "title": "PM2.5 annual mean",
+                    "license": "CC-BY-4.0",
+                }
+            ]
+        }
+    ),
+}
 
 
 def test_grounding_entfernt_erfundene_datensaetze():
     answer = "Siehe [[eea-pm25-annual-mean]] und [[krebsregister-nrw-2019]]."
-    checked, report = ground_answer(answer, {"eea-pm25-annual-mean"})
+    checked, report = check_answer(answer, [TOOL_RESULT])
     assert "krebsregister" not in checked and "[nicht im Katalog]" in checked
+    assert "[[eea-pm25-annual-mean]]" in checked
     assert report == {
         "grounded": False,
         "removed": ["krebsregister-nrw-2019"],
@@ -112,9 +130,22 @@ def test_grounding_entfernt_erfundene_datensaetze():
     }
 
 
+def test_grounding_entfernt_erfundene_links():
+    answer = "Download: https://example.org/pm25.zip für [[eea-pm25-annual-mean]]."
+    checked, report = check_answer(answer, [TOOL_RESULT])
+    assert "example.org" not in checked and "[Link entfernt]" in checked
+    assert report["removed"] == ["https://example.org/pm25.zip"]
+
+
 def test_grounding_ohne_markierungen_bleibt_unveraendert():
-    checked, report = ground_answer("Keine passenden Datensätze im Katalog.", set())
+    checked, report = check_answer("Keine passenden Datensätze im Katalog.", [])
     assert report["grounded"] and checked.startswith("Keine passenden")
+
+
+def test_grounding_ignoriert_daten_und_lizenzen():
+    answer = "[[eea-pm25-annual-mean]] (CC-BY-4.0) deckt 2020-01-01 bis 2023-12-31 ab."
+    _, report = check_answer(answer, [TOOL_RESULT])
+    assert report["grounded"]
 
 
 # -- Agent -----------------------------------------------------------------------------
@@ -359,3 +390,46 @@ async def test_leere_antwort_nach_vielen_runden_wird_ersetzt():
     assert (
         backend.seen[-1] is not None
     )  # letzter Aufruf ohne Tools beendet die Schleife
+
+
+# -- KW 50: show_on_map (#6) -----------------------------------------------------------
+
+
+def show_call(collection_id):
+    return {
+        "id": "map-1",
+        "type": "function",
+        "function": {
+            "name": "show_on_map",
+            "arguments": json.dumps({"collection_id": collection_id}),
+        },
+    }
+
+
+@pytest.mark.asyncio
+async def test_show_on_map_raster_mit_zeitschritten(interface_validator):
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [show_call("eea-pm25-annual-mean")]},
+        {"content": "Die Karte zeigt [[eea-pm25-annual-mean]]."},
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac()))
+    actions = [e for e in events if e["event"] == "map_action"]
+    assert len(actions) == 1
+    interface_validator("sse-events").validate(actions[0])
+    spec = actions[0]["data"]["params"]
+    assert spec["representation_type"] == "grid"
+    assert spec["legend"]["colormap"] == "cividis" and spec["legend"]["unit"] == "ug/m3"
+    assert [t[:4] for t in spec["timesteps"]] == ["2020", "2021", "2022", "2023"]
+    assert "4 Zeitschritte" in backend.seen[1][-1]["content"]
+    assert events[-1]["data"]["grounding"]["citations"] == ["eea-pm25-annual-mean"]
+
+
+@pytest.mark.asyncio
+async def test_show_on_map_unbekannte_id_erzeugt_keine_karte():
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [show_call("erfunden-ab-cd")]},
+        {"content": "Den Datensatz gibt es nicht."},
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac()))
+    assert "map_action" not in [e["event"] for e in events]
+    assert "gibt es nicht im Katalog" in backend.seen[1][-1]["content"]
