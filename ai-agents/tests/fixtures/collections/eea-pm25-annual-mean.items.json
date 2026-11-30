@@ -1,0 +1,85 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "stac_version": "1.1.0",
+      "id": "eea-pm25-2022",
+      "collection": "eea-pm25-annual-mean",
+      "properties": {
+        "datetime": null,
+        "start_datetime": "2022-01-01T00:00:00Z",
+        "end_datetime": "2022-12-31T23:59:59Z"
+      },
+      "assets": {
+        "data": {
+          "href": "https://data.example.org/eea-pm25/pm25_2022.tif",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "roles": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "stac_version": "1.1.0",
+      "id": "eea-pm25-2020",
+      "collection": "eea-pm25-annual-mean",
+      "properties": {
+        "datetime": null,
+        "start_datetime": "2020-01-01T00:00:00Z",
+        "end_datetime": "2020-12-31T23:59:59Z"
+      },
+      "assets": {
+        "data": {
+          "href": "https://data.example.org/eea-pm25/pm25_2020.tif",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "roles": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "stac_version": "1.1.0",
+      "id": "eea-pm25-2023",
+      "collection": "eea-pm25-annual-mean",
+      "properties": {
+        "datetime": null,
+        "start_datetime": "2023-01-01T00:00:00Z",
+        "end_datetime": "2023-12-31T23:59:59Z"
+      },
+      "assets": {
+        "data": {
+          "href": "https://data.example.org/eea-pm25/pm25_2023.tif",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "roles": [
+            "data"
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "stac_version": "1.1.0",
+      "id": "eea-pm25-2021",
+      "collection": "eea-pm25-annual-mean",
+      "properties": {
+        "datetime": null,
+        "start_datetime": "2021-01-01T00:00:00Z",
+        "end_datetime": "2021-12-31T23:59:59Z"
+      },
+      "assets": {
+        "data": {
+          "href": "https://data.example.org/eea-pm25/pm25_2021.tif",
+          "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "roles": [
+            "data"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -8,6 +8,14 @@ Format steht in `schemas/interfaces/` (Issue #2).
 
 | Pfad | Inhalt | Issue |
 | --- | --- | --- |
+| `vitalmap_agent/api.py` | FastAPI-Dienst, `POST /api/agent/chat` mit SSE, `GET /api/agent/health` | US-AGT-01 |
+| `vitalmap_agent/agent.py` | LangGraph-Graph (Modell ↔ Tools), Verlauf je Session | US-AGT-01, -05 |
+| `vitalmap_agent/grounding.py` | Grounding-Prüfung v1: IDs, Item-IDs und URLs nur aus Tool-Ergebnissen | US-AGT-04, #4 |
+| `vitalmap_agent/layers.py` | Tool `show_on_map`: Layer und Legende aus den STAC-Metadaten, `map_action` | US-AGT-07, #6 |
+| `vitalmap_agent/stac.py` | Tools `search_collections`, `get_collection` und `get_queryables` (Health-Filter) | US-AGT-01, -02 |
+| `vitalmap_agent/geocode.py` | Tool `geocode` über Nominatim mit Cache, 1 Anfrage/s und Rückfrage (`clarify`) | US-AGT-03, #5 |
+| `vitalmap_agent/cli.py` | Terminal-Client, zeigt die Ereignisse live | – |
+| `demo/` | Demo-Katalog mit 6 Beispieldatensätzen und Startskript für die Vorführung | – |
 | `vitalmap_agent/llm.py` | Anbindung des Sprachmodells (uniGPT oder Ollama) über `.env` | US-AGT-10 |
 | `eval/check_llm.py` | Verbindungs- und Tool-Calling-Test mit uniGPT | R3 |
 | `vitalmap_agent/resilience.py` | Zeitlimits, genau eine Wiederholung je Tool-Aufruf, `error`-Ereignis | #3 |
@@ -17,8 +25,15 @@ Format steht in `schemas/interfaces/` (Issue #2).
 | `eval/results/` | Berichte der Läufe (Markdown und JSON) | #8 |
 | `tests/` | Unit-Tests (pytest), ohne Netzwerk und ohne Sprachmodell | – |
 
-FastAPI-Endpunkt, LangGraph-Graph und STAC-Tools kommen mit den nächsten Pull
-Requests dazu.
+## Starten
+
+```bash
+uvicorn vitalmap_agent.api:app --port 8000          # braucht STAC_API_URL und LLM_* aus der .env
+python -m vitalmap_agent.cli "Welche Datensätze zeigen PM2.5 in NRW?"
+python demo/run_demo.py                             # alles zusammen mit Demo-Katalog
+```
+
+Die Vorführung ist in `demo/README.md` beschrieben.
 
 ## Einrichten
 
@@ -71,4 +86,10 @@ Ordner, werden sie übersprungen.
 | `AGENT_TOOL_MAX_ATTEMPTS` | `2` | 1 Versuch + 1 Wiederholung (US-AGT-08) |
 | `AGENT_TOOL_BACKOFF_S` | `0.5` | Pause vor der Wiederholung |
 | `AGENT_MAX_RETRY_AFTER_S` | `5` | Obergrenze für `Retry-After` bei HTTP 429 |
+| `STAC_API_URL` | `http://localhost:8080` | STAC API für die Tools |
+| `TILER_PUBLIC_URL` | `http://localhost:8080/tiler` | titiler-pgstac, wie ihn der Browser erreicht (Kachel-URLs) |
+| `GEOCODER_URL` | `https://nominatim.openstreetmap.org` | Nominatim-Endpunkt (US-AGT-03) |
+| `GEOCODER_PREFERRED_COUNTRIES` | `de` | bevorzugte Länder bei mehrdeutigen Ortsnamen |
+| `GEOCODER_COUNTRYCODES` | – | harte Einschränkung der Ortssuche, z. B. `de` |
+| `GEOCODER_USER_AGENT` | `VitalMap/0.1 (…)` | Pflichtangabe für Nominatim |
 | `AGENT_CHAT_URL` | `http://localhost:8000/api/agent/chat` | SSE-Endpunkt für den Testfragenkatalog |
