@@ -29,6 +29,10 @@ dev = [
     "ruff>=0.6",
 ]
 
+e2e = [
+    "playwright>=1.49",
+]
+
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
@@ -49,3 +53,4 @@ line-length = 88
 [tool.ruff.lint]
 # Regeln aus dem Pflichtenheft, Abschnitt 5.4
 select = ["E", "F", "I", "B", "UP"]
+
