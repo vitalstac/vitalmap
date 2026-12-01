@@ -72,12 +72,8 @@ def summarize(
     samples: list[LatencySample], *, local_mode: bool = False
 ) -> LatencySummary:
     """Fasst die Messwerte zusammen und prüft die Kriterien aus Abschnitt 5.1."""
-    first_events = [
-        s.t_first_event for s in samples if s.t_first_event is not None
-    ]
-    first_tokens = [
-        s.t_first_token for s in samples if s.t_first_token is not None
-    ]
+    first_events = [s.t_first_event for s in samples if s.t_first_event is not None]
+    first_tokens = [s.t_first_token for s in samples if s.t_first_token is not None]
     dones = [s.t_done for s in samples if s.t_done is not None]
     timeouts = sum(1 for s in samples if s.timed_out)
     errors = sum(1 for s in samples if s.error is not None)
@@ -110,9 +106,7 @@ def summarize(
             f"({done_median:.2f} s)"
         )
     if done_max is not None and done_max > MAX_TIMEOUT_S:
-        failures.append(
-            f"Antwortzeit > {MAX_TIMEOUT_S:.0f} s (Max: {done_max:.2f} s)"
-        )
+        failures.append(f"Antwortzeit > {MAX_TIMEOUT_S:.0f} s (Max: {done_max:.2f} s)")
 
     return LatencySummary(
         count=len(samples),
