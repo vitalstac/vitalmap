@@ -187,6 +187,63 @@ async def test_folgefrage_kennt_den_verlauf():
     assert "Frage 1" in contents and "Erste" in contents and "Frage 2" in contents
 
 
+class FakeClock:
+    """Uhr für Tests, die sich per ``advance`` vorstellen lässt."""
+
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        self.now += seconds
+
+
+TAG = 24 * 3600
+
+
+@pytest.mark.asyncio
+async def test_session_kennt_den_verlauf_knapp_vor_ablauf():
+    backend = ScriptedBackend({"content": "Erste"}, {"content": "Zweite"})
+    clock = FakeClock()
+    agent = VitalMapAgent(backend, demo_stac(), clock=clock)
+    await collect(agent, "Frage 1", session="s")
+    clock.advance(TAG - 1)
+    await collect(agent, "Frage 2", session="s")
+    assert "Frage 1" in [m.get("content") for m in backend.seen[1]]
+
+
+@pytest.mark.asyncio
+async def test_session_beginnt_nach_24_stunden_ohne_verlauf():
+    backend = ScriptedBackend({"content": "Erste"}, {"content": "Zweite"})
+    clock = FakeClock()
+    agent = VitalMapAgent(backend, demo_stac(), clock=clock)
+    await collect(agent, "Frage 1", session="s")
+    clock.advance(TAG)
+    await collect(agent, "Frage 2", session="s")
+    assert "Frage 1" not in [m.get("content") for m in backend.seen[1]]
+
+
+@pytest.mark.asyncio
+async def test_anfrage_einer_session_loescht_verfallene_andere_sessions():
+    backend = ScriptedBackend({"content": "Alt"}, {"content": "Neu"})
+    clock = FakeClock()
+    agent = VitalMapAgent(backend, demo_stac(), clock=clock)
+    await collect(agent, "Frage", session="alt")
+    clock.advance(TAG)
+    await collect(agent, "Frage", session="neu")
+    state = await agent.graph.aget_state({"configurable": {"thread_id": "alt"}})
+    assert state.values == {}
+
+
+@pytest.mark.asyncio
+async def test_session_ttl_laesst_sich_per_umgebung_setzen(monkeypatch):
+    monkeypatch.setenv("AGENT_SESSION_TTL_S", "60")
+    agent = VitalMapAgent(ScriptedBackend(), demo_stac())
+    assert agent.session_ttl_s == 60
+
+
 @pytest.mark.asyncio
 async def test_kontext_bbox_steht_im_system_prompt():
     backend = ScriptedBackend({"content": "ok"})

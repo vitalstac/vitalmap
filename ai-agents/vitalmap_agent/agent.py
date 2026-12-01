@@ -8,7 +8,8 @@ Ablauf einer Frage::
   ``search_collections`` und ``get_collection`` auf und streamt den Text.
 * ``tools`` führt die Tool-Aufrufe gegen die STAC API aus.
 * Der Verlauf je Session bleibt im Checkpointer (thread_id = Session-ID), so
-  beziehen sich Folgefragen auf die vorige Suche.
+  beziehen sich Folgefragen auf die vorige Suche. Nach 24 Stunden ohne Anfrage
+  wird eine Session vergessen (Pflichtenheft 5.2, ``AGENT_SESSION_TTL_S``).
 
 Die Ereignisse für die Web-App (``status``, ``stac_query``, ``token``, ``done``)
 entstehen in den Knoten und werden über den Stream-Writer von LangGraph
@@ -25,6 +26,8 @@ from __future__ import annotations
 import json
 import logging
 import operator
+import os
+import time
 from collections.abc import AsyncIterator, Callable
 from typing import Annotated, Any, Protocol, TypedDict
 
@@ -49,6 +52,7 @@ from vitalmap_agent.stac import StacClient
 logger = logging.getLogger(__name__)
 
 MAX_TOOL_ROUNDS = 4
+SESSION_TTL_S = 24 * 3600  # Pflichtenheft 5.2: Sessions verfallen nach 24 h
 NO_ANSWER = {
     "de": "Dazu habe ich keine passenden Datensätze im Katalog gefunden.",
     "en": "I found no matching datasets in the catalogue.",
@@ -388,10 +392,18 @@ class VitalMapAgent:
         backend: ChatBackend,
         stac: StacClient,
         geocoder: Geocoder | None = None,
+        session_ttl_s: float | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.backend = backend
         self.stac = stac
         self.geocoder = geocoder or get_geocoder()
+        if session_ttl_s is None:
+            session_ttl_s = float(os.getenv("AGENT_SESSION_TTL_S") or SESSION_TTL_S)
+        self.session_ttl_s = session_ttl_s
+        self.clock = clock
+        self._last_active: dict[str, float] = {}
+        self.checkpointer = MemorySaver()
         self.graph = self._build()
 
     def _build(self) -> Any:
@@ -401,7 +413,19 @@ class VitalMapAgent:
         graph.add_edge(START, "model")
         graph.add_conditional_edges("model", self._route, {"tools": "tools", END: END})
         graph.add_edge("tools", "model")
-        return graph.compile(checkpointer=MemorySaver())
+        return graph.compile(checkpointer=self.checkpointer)
+
+    async def _expire_sessions(self) -> None:
+        """Vergisst den Verlauf aller Sessions, die länger als die TTL ruhen.
+
+        Läuft bei jeder Anfrage; so wächst der Speicher nicht mit alten
+        Gesprächen, und eine verfallene Session beginnt wieder ohne Verlauf.
+        """
+        cutoff = self.clock() - self.session_ttl_s
+        for session_id, last in list(self._last_active.items()):
+            if last <= cutoff:
+                del self._last_active[session_id]
+                await self.checkpointer.adelete_thread(session_id)
 
     @staticmethod
     def _route(state: AgentState) -> str:
@@ -585,6 +609,8 @@ class VitalMapAgent:
         """Bearbeitet eine Nutzerfrage und liefert die SSE-Ereignisse."""
         lang = lang if lang in STATUS else "de"
         yield {"event": "status", "data": {"message": STATUS[lang]["start"]}}
+        await self._expire_sessions()
+        self._last_active[session_id] = self.clock()
         config = {"configurable": {"thread_id": session_id}}
         inputs = {
             "messages": [{"role": "user", "content": message}],
@@ -600,4 +626,5 @@ class VitalMapAgent:
             answer = NO_ANSWER.get(lang, NO_ANSWER["de"])
         # Jede Antwort wird neu geprüft, auch Folgeantworten im selben Gespräch.
         checked, report = check_answer(answer, state["messages"], lang)
+        self._last_active[session_id] = self.clock()
         yield {"event": "done", "data": {"answer": checked, "grounding": report}}
