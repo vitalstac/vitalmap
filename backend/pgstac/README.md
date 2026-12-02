@@ -1,1 +1,80 @@
-#placeholder 
+This folder holds the configuration of the catalogue database. The database itself runs from the official image `ghcr.io/stac-utils/pgstac` (PostgreSQL with PostGIS and pgstac installed), so there is no custom backend code here.
+
+## Versions
+
+| Component | Version |
+|---|---|
+| pgstac database image | `v0.9.11` |
+| `pypgstac` (ingest job) | `0.9.11`, same as the database |
+| stac-fastapi-pgstac | `7.1.0` |
+
+The pgstac version of the database and the `pypgstac` version used for loading data must match. Update them together.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `queryables.json` | Fields that can be used in filters, with type and allowed values |
+
+## Queryables
+
+`queryables.json` is a JSON Schema. `pypgstac load_queryables` reads its `properties` and registers each one in the `pgstac.queryables` table. The STAC API then lists them at `GET /queryables`, and clients such as the AI agent use the list to know which filters exist.
+
+| Queryable | Type | pgstac wrapper | Use |
+|---|---|---|---|
+| `health:status` | string, enum | `to_text` | facet, agent ("only ongoing") |
+| `health:update_frequency` | string, enum | `to_text` | facet, agent ("at least weekly") |
+| `health:representation_type` | array of string, enum | `to_text_array` | facet, choice of representation |
+| `health:spatial_resolution` | number | `to_float` | agent ("finer than 1 km") |
+| `health:temporal_resolution` | string (ISO 8601 duration) | `to_text` | agent ("daily") |
+| `health:scale` | integer | `to_int` | agent ("district level") |
+| `health:format` | array of string, enum | `to_text_array` | facet |
+| `keywords` | array of string | `to_text_array` | category facets, search terms |
+
+`id`, `collection`, `datetime` and `geometry` are standard queryables that pgstac already provides.
+
+The field names, types and allowed values come from the Health Extension schema in `schemas/stac-health-extension/json-schema/schema.json`. When that schema changes, update `queryables.json` to match.
+
+## Loading
+
+The ingest job loads the file automatically (see `backend/ingestion/README.md`). To load it manually:
+
+```
+cd docker
+docker compose run --rm ingest
+```
+
+## Check
+
+```
+http://127.0.0.1:8080/queryables
+```
+
+The response lists the eight queryables above together with `datetime`, `geometry` and `id`.
+
+## Filter examples
+
+Filters are passed to the collection search with `filter` and `filter-lang`. Paste the URLs into a browser, which encodes the quotes automatically.
+
+```
+/collections?filter-lang=cql2-text&filter="health:status"='onGoing'
+/collections?filter-lang=cql2-text&filter=a_contains("health:representation_type",('timeSeries'))
+```
+
+Array fields (`health:representation_type`, `health:format`, `keywords`) need array operators such as `a_contains`. In CQL2 text, the array literal is written in parentheses, for example `('timeSeries')`.
+
+## Database access (development)
+
+| Setting | Value |
+|---|---|
+| Host | `127.0.0.1` |
+| Port | `5439` |
+| User, password, database | from `docker/.env` (defaults: `username`, `password`, `postgis`) |
+
+## Reset
+
+```
+cd docker
+docker compose down -v    # deletes the database volume
+docker compose up -d --build
+```
