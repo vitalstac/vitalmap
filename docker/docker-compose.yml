@@ -55,5 +55,22 @@ services:
     ports:
       - "8082:8082"
 
+  ingest:
+    build: ../backend/ingestion
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PGUSER: ${POSTGRES_USER:-username}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-password}
+      PGDATABASE: ${POSTGRES_DB:-postgis}
+      PGHOST: database
+      PGPORT: 5432
+    volumes:
+      - ../schemas/stac-health-extension/examples:/data/collections:ro
+      - ../schemas/stac-health-extension/json-schema:/schemas/json-schema:ro
+      - ../backend/pgstac/queryables.json:/config/queryables.json:ro
+    restart: "no"
+
 volumes:
   pgdata:
