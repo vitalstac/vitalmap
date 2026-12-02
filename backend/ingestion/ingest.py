@@ -1,4 +1,5 @@
 """Ingest job: validate -> migrate -> upsert -> queryables."""
+
 import glob
 import os
 import subprocess
@@ -13,7 +14,7 @@ QUERYABLES = os.environ.get("QUERYABLES_FILE", "/config/queryables.json")
 def run(cmd):
     """Run a command, print it, and return its exit code."""
     print("$", " ".join(cmd), flush=True)
-    return subprocess.run(cmd).returncode
+    return subprocess.run(cmd, check=False).returncode
 
 
 def validate(path, *options):
