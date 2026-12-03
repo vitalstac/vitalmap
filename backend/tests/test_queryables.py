@@ -24,7 +24,7 @@ TABLE_8 = {
 # ADJUST: these must match the "id" fields in the example files
 D1 = "eea-pm25-annual-mean"
 D4 = "rki-covid19-incidence-districts"
-D5 = "inkar-gp-density-districts"  
+D5 = "inkar-gp-density-districts"
 
 
 def _enum(prop: dict) -> list | None:
