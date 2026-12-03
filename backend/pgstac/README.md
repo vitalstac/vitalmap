@@ -78,3 +78,40 @@ cd docker
 docker compose down -v    # deletes the database volume
 docker compose up -d --build
 ```
+## Queryables
+
+`queryables.json` defines the queryables of the STAC Health Extension for
+pgstac. It is mounted into the ingest container and loaded after the
+database migration:
+
+```bash
+pypgstac migrate
+pypgstac load_queryables /config/queryables.json
+```
+
+After loading, the fields are served by the STAC API at `GET /stac/queryables`.
+
+| Queryable | Type | Value list |
+|---|---|---|
+| `health:status` | string | ISO 19115 `MD_ProgressCode` (subset) |
+| `health:update_frequency` | string | ISO 19115 `MD_MaintenanceFrequencyCode` |
+| `health:representation_type` | array of string | `MD_SpatialRepresentationTypeCode` + `timeSeries` |
+| `health:spatial_resolution` | number (metres) | - |
+| `health:temporal_resolution` | string (ISO 8601 duration) | - |
+| `health:scale` | integer | - |
+| `health:format` | array of string | COG, GeoTIFF, NetCDF, Zarr, GeoJSON, FlatGeobuf, ... |
+| `keywords` | array of string | - |
+
+The file is currently maintained by hand. Types and value lists must stay in
+sync with the JSON Schema of the extension (`schemas/stac-health-extension`).
+
+### Tests
+
+```bash
+pip install pytest httpx
+pytest backend/tests/test_queryables.py -v
+```
+
+The offline tests check `queryables.json`. The integration tests run against a
+running stack (`docker compose up`) and are skipped if the API is not
+reachable. Set `STAC_API_URL` if the API is not at `http://localhost:8082/stac`.
