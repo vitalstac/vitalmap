@@ -1,13 +1,33 @@
 {
     "type": "Collection",
     "id": "rki-covid19-incidence-districts",
-    "stac_version": "1.0.0",
+    "stac_version": "1.1.0",
     "stac_extensions": [
         "https://vitalstac.github.io/health/v0.2.0/schema.json"
     ],
     "title": "COVID-19-7-Tage_inzidenz je Landkreis, täglich",
     "description": "Täglich aktualisierte Zeitreihe der COVID-19-7-Tage-Inzidenz auf Kreisebene. Quelle: Robert Koch-Institut (GitHub, Zenodo), KBS: EPSG:4326.",
     "license": "CC-BY-4.0",
+    "themes": [
+        {
+            "scheme": "https://isotc211.org",
+            "concepts": [
+                {
+                    "id": "health",
+                    "title": "Health"
+                }
+            ]
+        },
+        {
+            "schema": "https://europa.eu",
+            "concepts": [
+                {
+                    "id": "hh",
+                    "title": "Human health and safety"
+                }
+            ]
+        }
+    ],
     "health:status": "onGoing",
     "health:update_frequency": "daily",
     "health:representation_type": [
@@ -47,8 +67,18 @@
         },
         {
             "rel": "self",
-            "href": "./d4-rki-covid19-collection.json",
+            "href": "https://vitalstac.github.io/health/v0.2.0/schema.json",
             "type": "application/json"
+        },
+        {
+            "rel": "via",
+            "href": "https://github.com",
+            "title": "Robert Koch-Institut (RKI) COVID-19 7-Tage-Inzidenz0"
+        },
+        {
+            "rel": "license",
+            "href": "https://creativecommons.org",
+            "title": "Creative Commons Attribution 4.0 International (CC BY 4.0)"
         }
     ]
 }

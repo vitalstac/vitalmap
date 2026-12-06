@@ -1,19 +1,40 @@
 {
     "type": "Collection",
     "id": "eea-pm25-annual-mean",
-    "stac_version": "1.0.0",
+    "stac_version": "1.1.0",
     "stac_extensions": [
         "https://vitalstac.github.io/health/v0.2.0/schema.json"
     ],
     "title": "PM2.5-Jahresmittel, interpolierte Karten, Europa, 2020-2023, 1km",
     "description": "Interpolierte Karten des PM2.5-Jahresmittels für Europa (2020-2023) in 1 km Auflösung. Quelle: European Environment Agency (EEA), KBS: EPSG:3035.",
     "license": "CC-BY-4.0",
+    "themes": [
+        {
+            "scheme": "https://isotc211.org",
+            "concepts": [
+                {
+                    "id": "climatologyMeteorologyAtmosphere",
+                    "title": "Climatology, Meteorology, Atmosphere"
+                }
+            ]
+        },
+        {
+            "scheme": "https://europa.eu",
+            "concepts": [
+                {
+                    "id": "ac",
+                    "title": "Atmospheric conditions"
+                }
+            ]
+        }
+    ],
     "health:status": "completed",
     "health:update_frequency": "annually",
     "health:representation_type": [
         "grid"
     ],
     "health:spatial_resolution": 1000,
+    "health:temporal_resolution": "P1Y",
     "health:format": [
         "COG"
     ],
@@ -45,8 +66,18 @@
         },
         {
             "rel": "self",
-            "href": "./d1-eea-pm25-collection.json",
+            "href": "https://vitalstac.github.io/health/v0.2.0/schema.json",
             "type": "application/json"
+        },
+        {
+            "rel": "via",
+            "href": "https://europa.eu",
+            "title": "European Environment Agency (EEA) Datahub"
+        },
+        {
+            "rel": "license",
+            "href": "https://creativecommon.org",
+            "title": "Creative Commons Attribution 4.0 International (CC BY 4.0)"
         }
     ]
 }
