@@ -1,0 +1,52 @@
+{
+    "type": "Collection",
+    "id": "worldpop-deu-population",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+        "https://vitalstac.github.io/health/v0.2.0/schema.json"
+    ],
+    "title": "Bevölkerungsverteilung Deutschland, 100m, 2020",
+    "description": "Räumliche Bevölkerungsverteilung für Deutschland im Jahr 2020 in 100m Auflösung. Quelle: WorldPop (University of Southampton), KBS: EPSG:4326.",
+    "license": "CC-BY-4.0",
+    "health:status": "completed",
+    "health:update_frequency": "notPlanned",
+    "health:representation_type": [
+        "grid"
+    ],
+    "health:spatial_resolution": 100,
+    "health:format": [
+        "COG"
+    ],
+    "extent": {
+        "spatial": {
+            "bbox": [
+                [
+                    5.866,
+                    47.270,
+                    15.042,
+                    55.058
+                ]
+            ]
+        },
+        "temporal": {
+            "interval": [
+                [
+                    "2020-01-01T00:00:00Z",
+                    "2020-12-31T23:59:59Z"
+                ]
+            ]
+        }
+    },
+    "links": [
+        {
+            "rel": "root",
+            "href": "./d2-worldpop-deu-collection.json",
+            "type": "application/json"
+        },
+        {
+            "rel": "self",
+            "href": "./d2-worldpop-deu-collection.json",
+            "type": "application/json"
+        }
+    ]
+}

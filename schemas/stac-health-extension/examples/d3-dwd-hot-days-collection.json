@@ -1,0 +1,40 @@
+{
+    "type": "Collection",
+    "id": "dwd-hot-days-annual",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+        "https://vitalstac.github.io/health/v0.2.0/schema.json"
+    ],
+    "title": "Anzahl heißer Tage (Tmax >= 30 °C) je Jahr, Deutschland, 1km",
+    "description": "Jährliche Rasterkarten der Anzahl heißer Tage (Tmax >= 30 °C) für Deutschland in 1km Auflösung. Quelle: Deutscher Wetterdienst, Climate Data Center, KBS: EPSG:31467.",
+    "license": "CC-BY-4.0",
+    "health:status": "onGoing",
+    "health:update_frequency": "annually",
+    "health:representation_type": [
+        "grid"
+    ],
+    "health:spatial_resolution": 1000,
+    "health:format": [
+        "COG"
+    ],
+    "extent": {
+        "spatial": {
+            "bbox": [[5.866, 47.270, 15.042, 55.058]]
+        },
+        "temporal": {
+            "interval": [["1951-01-01T00:00:00Z", null]]
+        }
+    },
+    "links": [
+        {
+            "rel": "root",
+            "href": "./d3-dwd-hot-days-collection.json",
+            "type": "application/json"
+        },
+        {
+            "rel": "self",
+            "href": "./d3-dwd-hot-days-collection.json",
+            "type":"application/json"
+        }
+    ]
+}

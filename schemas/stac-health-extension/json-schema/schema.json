@@ -1,6 +1,6 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
-    "$id": "https://vitalstac.github.io/health/v0.1.0/schema.json",
+    "$id": "https://vitalstac.github.io/health/v0.2.0/schema.json",
     "title": "STAC Health Extension",
     "description": "STAC Health Extension for STAC Items and STAC Collections",
     "oneOf": [
@@ -63,7 +63,7 @@
                 "stac_extensions": {
                     "type": "array",
                     "contains": {
-                        "const": "https://vitalstac.github.io/health/v0.1.0/schema.json"
+                        "const": "https://vitalstac.github.io/health/v0.2.0/schema.json"
                     }
                 }
             }

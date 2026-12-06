@@ -1,0 +1,51 @@
+{
+    "type": "Collection",
+    "id": "osm-hospitals-nrw",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+        "https://vitalstac.github.io/health/v0.2.0/schema.json"
+    ],
+    "title": "Krankenhausstandorte in Nordrhein-Westfalen",
+    "description": "Punktgeometrien der Krankenhausstandorte in Nordrhein-Westfalen. Quelle: OpenStreetMap-Mitwirkende, KBS: EPSG:4326.",
+    "license": "ODbL-1.0",
+    "health:status": "onGoing",
+    "health:update_frequency": "weekly",
+    "health:representation_type": [
+        "vector"
+    ],
+    "health:format": [
+        "GeoJSON"
+    ],
+    "extent": {
+        "spatial": {
+            "bbox": [
+                [
+                    5.866,
+                    50.323,
+                    9.462,
+                    52.531
+                ]
+            ]
+        },
+        "temporal": {
+            "interval": [
+                [
+                    "2024-01-01T00:00:00Z",
+                    null
+                ]
+            ]
+        }
+    },
+    "links": [
+        {
+            "rel": "root",
+            "href": "./d6-osm-hospitals-collection.json",
+            "type": "application/json"
+        },
+        {
+            "rel": "self",
+            "href": "./d6-osm-hospitals-collection.json",
+            "type": "application/json"
+        }
+    ]
+}
