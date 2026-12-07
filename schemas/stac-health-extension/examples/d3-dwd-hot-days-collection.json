@@ -1,7 +1,7 @@
 {
     "type": "Collection",
     "id": "dwd-hot-days-annual",
-    "stac_version": "1.0.0",
+    "stac_version": "1.1.0",
     "stac_extensions": [
         "https://vitalstac.github.io/health/v0.2.0/schema.json"
     ],
@@ -13,7 +13,7 @@
             "scheme": "https://isotc211.org",
             "concepts": [
                 {
-                    "id": "climatologyMeteorology, Atmosphere"
+                    "id": "climatologyMeteorologyAtmosphere"
                 }
             ]
         },

@@ -19,7 +19,7 @@
             ]
         },
         {
-            "schema": "https://europa.eu",
+            "scheme": "https://europa.eu",
             "concepts": [
                 {
                     "id": "hh",
