@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 # ADJUST: base URL of the STAC API (port and path from docker-compose.yml)
-STAC_API_URL = os.environ.get("STAC_API_URL", "http://localhost:8080").rstrip("/")
+STAC_API_URL = os.environ.get("STAC_API_URL", "http://localhost:8080/stac").rstrip("/")
 QUERYABLES_FILE = Path(__file__).resolve().parents[1] / "pgstac" / "queryables.json"
 
 # Table 8: queryable -> (JSON Schema type, has a value list)
