@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+from ingest_d3 import run_d3_ingest
+
 DATA_DIR = os.environ.get("INGEST_DATA_DIR", "/data/collections")
 PATTERN = os.environ.get("INGEST_PATTERN", "d[0-9]-*.json")
 SCHEMA = os.environ.get("HEALTH_SCHEMA", "/schemas/json-schema/schema.json")
@@ -53,6 +55,13 @@ def main():
     for f in valid:
         if run(["pypgstac", "load", "collections", f, "--method", "upsert"]) != 0:
             return 1
+
+    for f in valid:
+        if run(["pypgstac", "load", "collections", f, "--method", "upsert"]) != 0:
+            return 1
+
+    if any(os.path.basename(f) == "d3-dwd-hot-days-collection.json" for f in valid):
+        run_d3_ingest()
 
     # 4. queryables
     if run(["pypgstac", "load_queryables", QUERYABLES]) != 0:

@@ -1,4 +1,4 @@
-# lokale Konfiguration
+# local configuration files
 .env
 .env.local
 
@@ -9,10 +9,14 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Node / Frontend
+# Node and front end
 node_modules/
 dist/
 
-# Betriebssystem & IDE
+# Operating system & IDE
 .DS_Store
 Thumbs.db
+
+# Generated geodata ignored
+data/*
+!.data/.gitkeep

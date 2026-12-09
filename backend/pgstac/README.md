@@ -18,7 +18,7 @@ The pgstac version of the database and the `pypgstac` version used for loading d
 
 ## Queryables
 
-`queryables.json` is a JSON Schema. `pypgstac load_queryables` reads its `properties` and registers each one in the `pgstac.queryables` table. The STAC API then lists them at `GET /queryables`, and clients such as the AI agent use the list to know which filters exist.
+`queryables.json` is a JSON Schema. `pypgstac load_queryables` reads its `properties` and registers each one in the `pgstac.queryables` table. The STAC API then lists them at `GET /stac/queryables`, and clients such as the AI agent use the list to know which filters exist. In the local Compose stack, the STAC API base URL is `http://localhost:8080/stac` (port 8080); port 8082 is the tile server.
 
 | Queryable | Type | pgstac wrapper | Use |
 |---|---|---|---|
@@ -47,7 +47,7 @@ docker compose run --rm ingest
 ## Check
 
 ```
-http://127.0.0.1:8080/queryables
+http://127.0.0.1:8080/stac/queryables
 ```
 
 The response lists the eight queryables above together with `datetime`, `geometry` and `id`.
@@ -57,8 +57,8 @@ The response lists the eight queryables above together with `datetime`, `geometr
 Filters are passed to the collection search with `filter` and `filter-lang`. Paste the URLs into a browser, which encodes the quotes automatically.
 
 ```
-/collections?filter-lang=cql2-text&filter="health:status"='onGoing'
-/collections?filter-lang=cql2-text&filter=a_contains("health:representation_type",('timeSeries'))
+http://127.0.0.1:8080/stac/collections?filter-lang=cql2-text&filter="health:status"='onGoing'
+http://127.0.0.1:8080/stac/collections?filter-lang=cql2-text&filter=a_contains("health:representation_type",('timeSeries'))
 ```
 
 Array fields (`health:representation_type`, `health:format`, `keywords`) need array operators such as `a_contains`. In CQL2 text, the array literal is written in parentheses, for example `('timeSeries')`.
@@ -112,6 +112,7 @@ pip install pytest httpx
 pytest backend/tests/test_queryables.py -v
 ```
 
-The offline tests check `queryables.json`. The integration tests run against a
-running stack (`docker compose up`) and are skipped if the API is not
-reachable. Set `STAC_API_URL` if the API is not at `http://localhost:8082/stac`.
+The offline tests check `queryables.json`. The integration tests run against a running stack and are skipped if the API is
+not reachable. The local Compose STAC API URL is
+`http://localhost:8080/stac` (port 8082 is the tiler). Set `STAC_API_URL` only
+if your STAC API uses a different address.
