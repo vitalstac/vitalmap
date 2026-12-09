@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Prepare .env and start stack      
+      - name: Prepare .env and start stack
         working-directory: docker
         run: |
           cp -n .env.example .env || true
@@ -54,12 +54,37 @@ jobs:
           echo "Tiler did not become ready in time."
           exit 1
 
+      - name: Wait for ingest job
+        working-directory: docker
+        run: docker compose wait ingest
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test tools
+        run: pip install pytest httpx stac-api-validator pystac-client
+
+      - name: Queryables and Collection Search tests
+        env:
+          STAC_API_URL: http://127.0.0.1:8080/stac      
+        run: python -m pytest backend/tests -v -rs
+
+      - name: stac-api-validator
+        run: |
+          stac-api-validator \
+            --root-url http://127.0.0.1:8080/stac/ \
+            --conformance core --conformance collections --conformance features \
+            --conformance item-search --conformance filter \
+            --collection eea-pm25-annual-mean \
+            --geometry '{"type":"Point","coordinates":[7.6,51.96]}'
+
       - name: Dump container logs on failure
-        if: failure() 
+        if: failure()
         working-directory: docker
         run: docker compose logs
 
       - name: Tear down stack
-        if: always() 
+        if: always()
         working-directory: docker
         run: docker compose down -v
