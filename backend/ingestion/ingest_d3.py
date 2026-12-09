@@ -2,15 +2,21 @@ import gzip
 import json
 import subprocess
 from pathlib import Path
+
 import httpx
 
-BASE_URL = "https://opendata.dwd.de/climate_environment/CDC/grids_germany/annual/hot_days/"
+BASE_URL = (
+    "https://opendata.dwd.de/climate_environment/CDC/grids_germany/annual/hot_days/"
+)
 OUT_DIR = Path("/data/cogs/d3")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 items_ndjson = Path("/tmp/d3_items.ndjson")
 
-with httpx.Client(timeout=60) as client, items_ndjson.open("w", encoding="utf-8") as out_f:
+with (
+    httpx.Client(timeout=60) as client,
+    items_ndjson.open("w", encoding="utf-8") as out_f,
+):
     for year in range(1951, 2026):  # 1951 bis einschließlich 2025 (75 Jahre)
         filename = f"grids_germany_annual_hot_days_{year}_17.asc.gz"
         source_url = f"{BASE_URL}{filename}"
@@ -24,28 +30,43 @@ with httpx.Client(timeout=60) as client, items_ndjson.open("w", encoding="utf-8"
         asc_path.write_bytes(gzip.decompress(resp.content))
 
         # 2. EPSG:31467 -> EPSG:4326 & als COG speichern
-        subprocess.run([
-            "gdalwarp", "-overwrite",
-            "-s_srs", "EPSG:31467",
-            "-t_srs", "EPSG:4326",
-            "-of", "COG",
-            "-co", "COMPRESS=DEFLATE",
-            str(asc_path), str(cog_path)
-        ], check=True)
+        subprocess.run(
+            [
+                "gdalwarp",
+                "-overwrite",
+                "-s_srs",
+                "EPSG:31467",
+                "-t_srs",
+                "EPSG:4326",
+                "-of",
+                "COG",
+                "-co",
+                "COMPRESS=DEFLATE",
+                str(asc_path),
+                str(cog_path),
+            ],
+            check=True,
+        )
         asc_path.unlink()  # entpackte .asc wieder löschen
 
         # 3. STAC Item für dieses Jahr erzeugen
         item = {
             "type": "Feature",
             "stac_version": "1.1.0",
-            "stac_extensions": [
-                "https://github.io"
-            ],
+            "stac_extensions": ["https://github.io"],
             "id": f"dwd-hot-days-{year}",
             "collection": "dwd-hot-days-annual",
             "geometry": {
                 "type": "Polygon",
-                "coordinates": [[[5.866, 47.270], [15.042, 47.270], [15.042, 55.058], [5.866, 55.058], [5.866, 47.270]]]
+                "coordinates": [
+                    [
+                        [5.866, 47.270],
+                        [15.042, 47.270],
+                        [15.042, 55.058],
+                        [5.866, 55.058],
+                        [5.866, 47.270],
+                    ]
+                ],
             },
             "bbox": [5.866, 47.270, 15.042, 55.058],
             "properties": {
@@ -55,25 +76,27 @@ with httpx.Client(timeout=60) as client, items_ndjson.open("w", encoding="utf-8"
                 "health:representation_type": ["grid"],
                 "health:spatial_resolution": 1000,
                 "health:temporal_resolution": "P1Y",
-                "health:format": ["COG"]
+                "health:format": ["COG"],
             },
             "assets": {
                 "data": {
                     "href": str(cog_path),
                     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
                     "title": f"Heiße Tage Deutschland {year} (COG)",
-                    "roles": ["data"]
+                    "roles": ["data"],
                 },
                 "source_ascii": {
                     "href": source_url,
                     "type": "application/gzip",
                     "title": f"Originales DWD ASCII-Grid {year}",
-                    "roles": ["source"]
-                }
+                    "roles": ["source"],
+                },
             },
-            "links": []
+            "links": [],
         }
         out_f.write(json.dumps(item) + "\n")
 
 # 4. Alle 75 Items gesammelt in pgstac laden
-subprocess.run(["pypgstac", "load", "items", str(items_ndjson), "--method", "upsert"], check=True)
+subprocess.run(
+    ["pypgstac", "load", "items", str(items_ndjson), "--method", "upsert"], check=True
+)

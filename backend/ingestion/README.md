@@ -71,6 +71,56 @@ A successful run ends with `Done: <n> loaded, 0 rejected.`
 | Metadata update | Change a title in an example file, run the job again | The new title appears at `/collections` |
 | Invalid files are rejected | `docker compose run --rm -e INGEST_PATTERN="invalid-*.json" ingest` | Every file is reported as `REJECTED`, nothing is loaded, exit code 1 |
 
+# Backend Ingestion & Data Import
+
+This directory contains the scripts for validating and loading STAC Collections, Queryables, and their associated raster and vector data into pgstac.
+
+## Directory Structure
+
+| File | Description |
+|---|---|
+| `Dockerfile` | Python 3.12 image including `gdal-bin`, `pypgstac`, `stac-validator`, and `httpx`. |
+| `ingest.py` | Validates the reference Collections (D1–D6) against the STAC Core and STAC Health Extension schemas (v0.2.0), loads them into pgstac, and registers `queryables.json`. |
+| `ingest_d3.py` | Downloads the annual DWD ASCII grids for hot days (1951–2025), reprojects them from EPSG:31467 to EPSG:4326, converts them into Cloud-Optimized GeoTIFFs (COGs), and registers all 75 STAC Items in pgstac. |
+
+## Data Storage
+
+Generated GeoTIFFs are not committed to Git (see `.gitignore`). Instead, they are stored in the project's root directory under `data/cogs/`.
+
+The directory is mounted as a Docker volume in both the ingest and tiler containers:
+
+```yaml
+../data/cogs:/data/cogs
+```
+
+## Execution via Docker Compose
+
+All commands should be executed from the repository's root directory.
+
+### 1. Start the entire stack, including ingestion
+
+```bash
+docker compose -f docker/docker-compose.yml up -d --build
+```
+
+### 2. Run the D3 ingestion script separately
+
+The database must already be running.
+
+```bash
+docker compose -f docker/docker-compose.yml run --rm --build ingest python ingest_d3.py
+```
+
+After successful execution, the converted files will be available locally under:
+
+```text
+data/cogs/d3/dwd_hot_days_<YEAR>_cog.tif
+```
+
+The corresponding STAC Items can be accessed through the STAC API:
+
+[http://localhost:8080/stac/collections/dwd-hot-days-annual/items](http://localhost:8080/stac/collections/dwd-hot-days-annual/items)
+
 ## Troubleshooting
 
 - **`0 loaded, n rejected` for valid files:** scroll up in the log to the `stac-validator` output. It names the failing rule.
