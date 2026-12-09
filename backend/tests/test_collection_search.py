@@ -26,7 +26,11 @@ def test_sortby():
 def test_pagination():
     first = get("/collections", limit=2)
     assert len(first["collections"]) == 2
-    next_link = next(l for l in first["links"] if l["rel"] == "next")
+    next_link = next(
+        (link for link in first["links"] if link["rel"] == "next"),
+        None,
+    )
+    assert next_link is not None, "Expected a next link for the second page"
     r = httpx.get(next_link["href"], timeout=30)
     r.raise_for_status()
     second_ids = {c["id"] for c in r.json()["collections"]}
