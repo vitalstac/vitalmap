@@ -57,7 +57,9 @@ def run_d3_ingest():
             item = {
                 "type": "Feature",
                 "stac_version": "1.1.0",
-                "stac_extensions": ["https://github.io"],
+                "stac_extensions": [
+                    "https://vitalstac.github.io/health/v0.2.0/schema.json"
+                ],
                 "id": f"dwd-hot-days-{year}",
                 "collection": "dwd-hot-days-annual",
                 "geometry": {
