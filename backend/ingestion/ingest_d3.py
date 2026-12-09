@@ -84,7 +84,9 @@ def run_d3_ingest():
                 "assets": {
                     "data": {
                         "href": str(cog_path),
-                        "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+                        "type": (
+                            "image/tiff; application=geotiff; profile=cloud-optimized"
+                        ),
                         "title": f"Heiße Tage Deutschland {year} (COG)",
                         "roles": ["data"],
                     },
