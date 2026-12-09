@@ -1,4 +1,3 @@
-
 import gzip
 import json
 import subprocess
@@ -63,13 +62,15 @@ def run_d3_ingest():
                 "collection": "dwd-hot-days-annual",
                 "geometry": {
                     "type": "Polygon",
-                    "coordinates": [[
-                        [5.866, 47.270],
-                        [15.042, 47.270],
-                        [15.042, 55.058],
-                        [5.866, 55.058],
-                        [5.866, 47.270],
-                    ]],
+                    "coordinates": [
+                        [
+                            [5.866, 47.270],
+                            [15.042, 47.270],
+                            [15.042, 55.058],
+                            [5.866, 55.058],
+                            [5.866, 47.270],
+                        ]
+                    ],
                 },
                 "bbox": [5.866, 47.270, 15.042, 55.058],
                 "properties": {
