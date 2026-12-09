@@ -9,4 +9,4 @@ RUN pip install --no-cache-dir "pypgstac[psycopg]==0.9.11" "stac-validator==4.7.
 WORKDIR /app
 COPY . /app/
 
-CMD ["python", "/app/ingest.py"]
+CMD ["sh", "-c", "python /app/ingest.py && python /app/ingest_d3.py"]
