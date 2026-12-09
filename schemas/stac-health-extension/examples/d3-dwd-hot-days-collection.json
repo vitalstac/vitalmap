@@ -57,6 +57,14 @@
             ]
         }
     },
+    "assets": {
+        "source_ascii": {
+            "href": "https://opendata.dwd.de/climate_environment/CDC/grids_germany/annual/hot_days/",
+            "type": "application/gzip",
+            "title": "Originales DWD ESRI ASCII-Grid 2025 (gzip-komprimiert, EPSG:31467)",
+            "roles": ["source"]
+        }
+    },
     "links": [
         {
             "rel": "root",
