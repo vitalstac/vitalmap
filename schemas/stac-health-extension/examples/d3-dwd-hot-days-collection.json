@@ -10,7 +10,7 @@
     "license": "CC-BY-4.0",
     "themes": [
         {
-            "scheme": "https://isotc211.org",
+            "scheme": "https://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#MD_TopicCategoryCode",
             "concepts": [
                 {
                     "id": "climatologyMeteorologyAtmosphere"
@@ -18,7 +18,7 @@
             ]
         },
         {
-            "scheme": "https://europa.eu",
+            "scheme": "https://inspire.ec.europa.eu/theme",
             "concepts": [
                 {
                     "id": "mf",
@@ -70,12 +70,12 @@
         },
         {
             "rel": "via",
-            "href": "https://dwd.de",
+            "href": "https://opendata.dwd.de/climate_environment/CDC/grids_germany/annual/hot_days/",
             "title": "Deutscher Wetterdienst (DWD) Climate Data Center"
         },
         {
             "rel": "license",
-            "href": "https://creativecommmons.org",
+            "href": "https://creativecommons.org/licenses/by/4.0/",
             "title": "Creative Commons Attribution 4.0 International (CC BY 4.0)"
         }
     ]
