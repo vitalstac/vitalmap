@@ -16,8 +16,9 @@ jobs:
       - name: Prepare .env and start stack
         working-directory: docker
         run: |
-          cp -n .env.example .env || true
-          docker compose up -d
+          cp -n ../.env.example ../.env || true
+          sed -i 's/^LLM_API_KEY=.*/LLM_API_KEY=ci-smoke-test-dummy/' ../.env
+          docker compose --env-file ../.env up -d --build
 
       - name: Wait for STAC API (HTTP 200 on /)
         run: |
@@ -53,7 +54,7 @@ jobs:
           done
           echo "Tiler did not become ready in time."
           exit 1
-          
+
       - name: Wait for Agent (HTTP 200 on /api/agent/health)
         run: |
           for i in $(seq 1 30); do
