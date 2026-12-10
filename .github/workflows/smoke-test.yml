@@ -71,7 +71,7 @@ jobs:
 
       - name: Wait for ingest job
         working-directory: docker
-        run: docker compose wait ingest
+        run: docker compose --env-file ../.env wait ingest
 
       - uses: actions/setup-python@v5
         with:
@@ -97,9 +97,9 @@ jobs:
       - name: Dump container logs on failure
         if: failure()
         working-directory: docker
-        run: docker compose logs
+        run: docker compose --env-file ../.env logs
 
       - name: Tear down stack
         if: always()
         working-directory: docker
-        run: docker compose down -v
+        run: docker compose --env-file ../.env down -v
