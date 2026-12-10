@@ -68,11 +68,7 @@ jobs:
           done
           echo "Agent did not become ready in time."
           exit 1
-
-      - name: Wait for ingest job
-        working-directory: docker
-        run: docker compose --env-file ../.env wait ingest
-
+ 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
