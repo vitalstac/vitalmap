@@ -53,6 +53,20 @@ jobs:
           done
           echo "Tiler did not become ready in time."
           exit 1
+          
+      - name: Wait for Agent (HTTP 200 on /api/agent/health)
+        run: |
+          for i in $(seq 1 30); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/api/agent/health || true)
+            if [ "$STATUS" = "200" ]; then
+              echo "Agent is up (HTTP 200)"
+              exit 0
+            fi
+            echo "Waiting for Agent... ($i/30, last status: $STATUS)"
+            sleep 2
+          done
+          echo "Agent did not become ready in time."
+          exit 1
 
       - name: Wait for ingest job
         working-directory: docker

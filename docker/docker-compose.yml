@@ -24,6 +24,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      ingest:
+        condition: service_completed_successfully  
     environment:
       PGUSER: ${POSTGRES_USER:-username}
       PGPASSWORD: ${POSTGRES_PASSWORD:-password}
@@ -44,6 +46,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      ingest:
+        condition: service_completed_successfully  
     environment:
       PGUSER: ${POSTGRES_USER:-username}
       PGPASSWORD: ${POSTGRES_PASSWORD:-password}
@@ -75,6 +79,32 @@ services:
       - ../backend/pgstac/queryables.json:/config/queryables.json:ro
       - ../data/cogs:/data/cogs 
     restart: "no"
+
+  agent:
+    build: ../ai-agents
+    depends_on:
+      stac-api:
+        condition: service_started
+      tiler:
+        condition: service_started
+    environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://gpt.uni-muenster.de/v1}
+      LLM_MODEL: ${LLM_MODEL:-DeepSeek-V4-Flash}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      STAC_API_URL: ${STAC_API_URL:-http://stac-api:8080}
+      TILER_PUBLIC_URL: ${TILER_PUBLIC_URL:-http://localhost:8082}
+      GEOCODER_URL: ${GEOCODER_URL:-https://nominatim.openstreetmap.org}
+      GEOCODER_PREFERRED_COUNTRIES: ${GEOCODER_PREFERRED_COUNTRIES:-de}
+      GEOCODER_COUNTRYCODES: ${GEOCODER_COUNTRYCODES:-}
+      GEOCODER_USER_AGENT: ${GEOCODER_USER_AGENT:-VitalMap/0.1 (geosoft2-group3)}
+      AGENT_CORS_ORIGINS: ${AGENT_CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/agent/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
 volumes:
   pgdata:
