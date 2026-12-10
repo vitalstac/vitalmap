@@ -35,6 +35,21 @@ python demo/run_demo.py                             # alles zusammen mit Demo-Ka
 
 Die Vorführung ist in `demo/README.md` beschrieben.
 
+### Mit dem Katalog aus Docker Compose
+
+Der Compose-Stack in `docker/` stellt die STAC API unter
+`http://localhost:8080/stac` und den Tiler unter `http://localhost:8082` bereit.
+Den Agenten lokal dagegen laufen lassen (ohne den `agent`-Container, der sonst
+Port 8000 belegt):
+
+```bash
+cd ../docker && docker compose up -d --build database ingest stac-api tiler && cd ../ai-agents
+python demo/run_demo.py --stac-url http://localhost:8080/stac
+```
+
+Im Compose-Stack selbst läuft der Agent als Dienst `agent` auf Port 8000 und
+erreicht die STAC API intern unter `http://stac-api:8080`.
+
 ## Einrichten
 
 Python 3.12. Alle Befehle im Ordner `ai-agents/`:
@@ -87,8 +102,8 @@ Ordner, werden sie übersprungen.
 | `AGENT_TOOL_MAX_ATTEMPTS` | `2` | 1 Versuch + 1 Wiederholung (US-AGT-08) |
 | `AGENT_TOOL_BACKOFF_S` | `0.5` | Pause vor der Wiederholung |
 | `AGENT_MAX_RETRY_AFTER_S` | `5` | Obergrenze für `Retry-After` bei HTTP 429 |
-| `STAC_API_URL` | `http://localhost:8080` | STAC API für die Tools |
-| `TILER_PUBLIC_URL` | `http://localhost:8080/tiler` | titiler-pgstac, wie ihn der Browser erreicht (Kachel-URLs) |
+| `STAC_API_URL` | `http://localhost:8080/stac` | STAC API für die Tools; im Compose-Stack setzt `docker/docker-compose.yml` `http://stac-api:8080` |
+| `TILER_PUBLIC_URL` | `http://localhost:8082` | titiler-pgstac, wie ihn der Browser erreicht (Kachel-URLs) |
 | `GEOCODER_URL` | `https://nominatim.openstreetmap.org` | Nominatim-Endpunkt (US-AGT-03) |
 | `GEOCODER_PREFERRED_COUNTRIES` | `de` | bevorzugte Länder bei mehrdeutigen Ortsnamen |
 | `GEOCODER_COUNTRYCODES` | – | harte Einschränkung der Ortssuche, z. B. `de` |

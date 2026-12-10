@@ -6,7 +6,7 @@ Aufruf (im Ordner ``ai-agents/``)::
 
     python demo/run_demo.py                 # Fragen eintippen
     python demo/run_demo.py --testfragen    # alle 15 Fragen des Testkatalogs
-    python demo/run_demo.py --stac-url http://localhost:8080   # echter Katalog
+    python demo/run_demo.py --stac-url http://localhost:8080/stac   # echter Katalog
 
 Beispielfragen stehen in ``demo/beispielfragen.md``. Ohne ``--stac-url``
 startet der Demo-Katalog aus ``demo/collections/`` auf Port 8081. Beide Server

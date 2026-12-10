@@ -16,7 +16,7 @@ from vitalmap_agent.api import create_app
 from vitalmap_agent.evaluation.sse import parse_sse_lines
 from vitalmap_agent.geocode import Place, choose
 from vitalmap_agent.resilience import AgentError, ErrorCode
-from vitalmap_agent.stac import StacClient
+from vitalmap_agent.stac import StacClient, normalize_datetime
 
 PM25_CALL = {
     "id": "call-1",
@@ -69,6 +69,38 @@ async def test_search_collections_mit_bbox_und_zeitraum():
     assert [h["id"] for h in hits] == ["eea-pm25-annual-mean"]
     assert "bbox=5.8%2C50.3%2C9.5%2C52.5" in event["url"]
     assert event["collections"][0]["id"] == "eea-pm25-annual-mean"
+
+
+@pytest.mark.parametrize(
+    ("eingabe", "erwartet"),
+    [
+        ("2020", "2020-01-01T00:00:00Z/2020-12-31T23:59:59Z"),
+        ("2024-02", "2024-02-01T00:00:00Z/2024-02-29T23:59:59Z"),
+        ("2022-06-15", "2022-06-15T00:00:00Z/2022-06-15T23:59:59Z"),
+        ("2020-01-01/2023-12-31", "2020-01-01T00:00:00Z/2023-12-31T23:59:59Z"),
+        ("2020/2023", "2020-01-01T00:00:00Z/2023-12-31T23:59:59Z"),
+        ("2022/..", "2022-01-01T00:00:00Z/.."),
+        ("../2021", "../2021-12-31T23:59:59Z"),
+        ("2020-01-01T00:00:00Z/..", "2020-01-01T00:00:00Z/.."),
+        ("2021-03-01T12:00:00Z", "2021-03-01T12:00:00Z"),
+    ],
+)
+def test_zeitraum_wird_zu_rfc3339_zeitstempeln(eingabe, erwartet):
+    assert normalize_datetime(eingabe) == erwartet
+
+
+def test_zeitraum_mit_mehr_als_zwei_teilen_ist_invalid_request():
+    with pytest.raises(AgentError) as info:
+        normalize_datetime("2020/2021/2022")
+    assert info.value.code == ErrorCode.INVALID_REQUEST
+
+
+@pytest.mark.asyncio
+async def test_stac_anfrage_sendet_vollstaendige_zeitstempel():
+    _, event = await demo_stac().search_collections(datetime="2022")
+    assert (
+        "datetime=2022-01-01T00%3A00%3A00Z%2F2022-12-31T23%3A59%3A59Z" in event["url"]
+    )
 
 
 @pytest.mark.asyncio
@@ -175,6 +207,36 @@ async def test_tool_ergebnis_geht_ans_modell():
     tool_message = backend.seen[1][-1]
     assert tool_message["role"] == "tool" and tool_message["tool_call_id"] == "call-1"
     assert "eea-pm25-annual-mean" in tool_message["content"]
+
+
+MASERN_CALL = {
+    "id": "call-m",
+    "type": "function",
+    "function": {
+        "name": "search_collections",
+        "arguments": json.dumps({"q": "Masern", "bbox": [5.8, 50.3, 9.5, 52.5]}),
+    },
+}
+
+
+@pytest.mark.asyncio
+async def test_leere_stichwortsuche_sucht_ohne_stichwort_erneut():
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [MASERN_CALL]}, {"content": "ok"}
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac()))
+    urls = [e["data"]["url"] for e in events if e["event"] == "stac_query"]
+    assert ["q=Masern" in u for u in urls] == [True, False]
+
+
+@pytest.mark.asyncio
+async def test_suche_ohne_stichwort_liefert_treffer_mit_hinweis_ans_modell():
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [MASERN_CALL]}, {"content": "ok"}
+    )
+    await collect(VitalMapAgent(backend, demo_stac()))
+    content = json.loads(backend.seen[1][-1]["content"])
+    assert "hinweis" in content and content["count"] > 0
 
 
 @pytest.mark.asyncio

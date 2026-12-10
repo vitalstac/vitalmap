@@ -102,7 +102,7 @@ class LayerSettings:
     """Einstellungen für die Layer-Ableitung (aus der ``.env``)."""
 
     # URL des Tilers, wie ihn der BROWSER erreicht (nicht der Container-Name).
-    tiler_url: str = "http://localhost:8080/tiler"
+    tiler_url: str = "http://localhost:8082"
     tile_matrix_set: str = "WebMercatorQuad"
     default_opacity: float = 0.8
     max_time_steps: int = 50

@@ -58,6 +58,18 @@ NO_ANSWER = {
     "en": "I found no matching datasets in the catalogue.",
 }
 WORLD_BBOX = [-180.0, -90.0, 180.0, 90.0]
+NO_KEYWORD_HITS = {
+    "de": (
+        "Das Stichwort q ergab keine Treffer. Unten stehen alle Datensätze, die "
+        "zu Gebiet, Zeitraum und Filter passen. Nenne nur die, die inhaltlich "
+        "wirklich zur Frage passen; passt keiner, sage das."
+    ),
+    "en": (
+        "The keyword q found nothing. Below are all datasets matching area, time "
+        "and filter. Name only those that really fit the question; if none fits, "
+        "say so."
+    ),
+}
 
 SYSTEM_PROMPT = """\
 Du bist der Suchassistent von VitalMap, einem Katalog für Gesundheitsdaten \
@@ -83,8 +95,10 @@ gemeint ist, und suche noch nicht.
 6. Nennt die Frage einen Zeitraum, setze datetime als Intervall, z. B. \
 2020-01-01/2023-12-31.
 7. Der Suchbegriff q ist ein kurzes Stichwort (z. B. PM2.5, Hausärzte, \
-Hitze). Bleibt die Suche leer, versuche höchstens zwei andere Stichworte \
-(gern in einem Zug) oder lass bbox und datetime weg; danach antworte.
+Hitze). Findet q nichts, sucht das Tool selbst noch einmal ohne Stichwort und \
+sagt das im Feld hinweis; prüfe dann die Treffer anhand von Titel und \
+Beschreibung. Bleibt auch das leer, lass höchstens einmal bbox und datetime \
+weg; danach antworte.
 8. Einschränkungen zu Status, Aktualisierung, Repräsentationstyp, Auflösung, \
 Maßstab oder Format setzt du als CQL2-JSON-filter auf die health:-Felder. \
 Zulässige Felder und Werte liefert get_queryables; rufe es vor dem ersten \
@@ -520,13 +534,26 @@ class VitalMapAgent:
                     payload: Any = data
                     hits: list[dict[str, Any]] = []
                 elif name == "search_collections":
+                    search = {
+                        "bbox": args.get("bbox"),
+                        "datetime": args.get("datetime"),
+                        "filter": args.get("filter"),
+                    }
                     data, event = await self.stac.search_collections(
-                        q=args.get("q"),
-                        bbox=args.get("bbox"),
-                        datetime=args.get("datetime"),
-                        filter=args.get("filter"),
+                        q=args.get("q"), **search
                     )
                     payload = {"collections": data, "count": len(data)}
+                    if not data and args.get("q"):
+                        # Die Volltextsuche der STAC API findet nur ganze Wörter
+                        # („Krankenhaus“ nicht in „Krankenhausstandorte“). Darum
+                        # einmal ohne Stichwort suchen; das Modell wählt selbst aus.
+                        writer({"event": "stac_query", "data": event})
+                        data, event = await self.stac.search_collections(**search)
+                        payload = {
+                            "hinweis": NO_KEYWORD_HITS[lang],
+                            "collections": data,
+                            "count": len(data),
+                        }
                     hits = data
                 elif name == "get_collection":
                     data, event = await self.stac.get_collection(args["collection_id"])

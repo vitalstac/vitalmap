@@ -58,6 +58,9 @@ def matches_bbox(c: dict[str, Any], bbox: list[float]) -> bool:
 
 def matches_datetime(c: dict[str, Any], datetime: str) -> bool:
     parts = datetime.split("/")
+    # Wie stac-fastapi-pgstac: nur RFC-3339-Zeitstempel, keine reinen Daten.
+    if any(p not in ("", "..") and "T" not in p for p in parts):
+        raise ValueError(f"datetime braucht RFC-3339-Zeitstempel: {datetime!r}")
     start = parts[0] if parts[0] not in ("", "..") else "0000"
     end = parts[-1] if parts[-1] not in ("", "..") else "9999"
     c_start, c_end = _interval_of(c)
