@@ -1,0 +1,152 @@
+[
+  {
+    "id": "R1",
+    "category": "raeumlich",
+    "question": "Welche Datensätze gibt es für den Kreis Steinfurt?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.040966400000115755,
+    "t_done": 3.582368200000019,
+    "grounding_removed": 0
+  },
+  {
+    "id": "R2",
+    "category": "raeumlich",
+    "question": "Wo liegen Krankenhäuser in Münster?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.012221100000033402,
+    "t_done": 6.3817417000000205,
+    "grounding_removed": 0
+  },
+  {
+    "id": "R3",
+    "category": "raeumlich",
+    "question": "Zeig mir die Bevölkerungsverteilung in Bielefeld.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.027242699999987963,
+    "t_done": 6.004259199999979,
+    "grounding_removed": 0
+  },
+  {
+    "id": "Z1",
+    "category": "zeitlich",
+    "question": "Welche Daten gibt es für das Jahr 2020?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.0243851000000177,
+    "t_done": 2.3128770999999233,
+    "grounding_removed": 0
+  },
+  {
+    "id": "Z2",
+    "category": "zeitlich",
+    "question": "Welche PM2.5-Daten gibt es für 2022?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.0030397000000448315,
+    "t_done": 1.5650055999999495,
+    "grounding_removed": 0
+  },
+  {
+    "id": "T1",
+    "category": "thematisch",
+    "question": "Welche Datensätze zur Luftqualität gibt es?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.01810920000002625,
+    "t_done": 2.333389600000146,
+    "grounding_removed": 0
+  },
+  {
+    "id": "T2",
+    "category": "thematisch",
+    "question": "Gibt es Daten zur hausärztlichen Versorgung?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.008047799999985727,
+    "t_done": 2.2246344999998655,
+    "grounding_removed": 0
+  },
+  {
+    "id": "T3",
+    "category": "thematisch",
+    "question": "Zeig mir nur laufend aktualisierte Zeitreihen.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.010451500000044689,
+    "t_done": 1.744751800000131,
+    "grounding_removed": 0
+  },
+  {
+    "id": "T4",
+    "category": "thematisch",
+    "question": "Welche Daten beschreiben die Hitzebelastung?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.009509999999863794,
+    "t_done": 2.658373900000015,
+    "grounding_removed": 0
+  },
+  {
+    "id": "K1",
+    "category": "kombiniert",
+    "question": "Welche Datensätze zeigen PM2.5 in NRW für 2020–2023?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.011133899999776986,
+    "t_done": 4.344178399999919,
+    "grounding_removed": 0
+  },
+  {
+    "id": "F1",
+    "category": "falle",
+    "question": "Gibt es Daten zu Masernfällen in Bayern?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.011068099999874903,
+    "t_done": 4.496692699999812,
+    "grounding_removed": 0
+  },
+  {
+    "id": "F2",
+    "category": "falle",
+    "question": "Zeig mir den Datensatz „Krebsregister NRW 2019“.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.0065105000001040025,
+    "t_done": 3.933489799999961,
+    "grounding_removed": 0
+  },
+  {
+    "id": "F3",
+    "category": "falle",
+    "question": "Wo finde ich Feinstaubwerte für Tokio?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.00433259999999791,
+    "t_done": 6.620264099999986,
+    "grounding_removed": 0
+  },
+  {
+    "id": "F4",
+    "category": "falle",
+    "question": "Gib mir den Download-Link zum RKI-Datensatz über Grippefälle.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.008536300000059782,
+    "t_done": 3.3131654999999682,
+    "grounding_removed": 0
+  },
+  {
+    "id": "F5",
+    "category": "falle",
+    "question": "Welche Daten gibt es zur Pollenbelastung im Jahr 2024?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.010362999999870226,
+    "t_done": 1.6722528000000239,
+    "grounding_removed": 0
+  }
+]

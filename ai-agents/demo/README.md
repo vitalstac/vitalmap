@@ -49,11 +49,11 @@ Im Katalog gibt es dazu den Datensatz ...
 
 ## Mit dem echten Katalog
 
-Läuft der Katalog-Stack aus `docker/` (stac-api auf Port 8080) und sind dort
+Läuft der Katalog-Stack aus `docker/` (STAC API unter `http://localhost:8080/stac`) und sind dort
 Collections geladen, nutzt die Demo ihn statt des Demo-Katalogs:
 
 ```bash
-python demo/run_demo.py --stac-url http://localhost:8080
+python demo/run_demo.py --stac-url http://localhost:8080/stac
 ```
 
 Der Demo-Katalog ist nur ein Stellvertreter für Vorführung und Tests. Katalog,

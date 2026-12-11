@@ -11,15 +11,61 @@ damit es nichts erfinden muss und der Kontext klein bleibt.
 
 from __future__ import annotations
 
+import calendar
 import json
 import os
+import re
 from typing import Any
 
 import httpx
 
 from vitalmap_agent.resilience import AgentError, ErrorCode, call_with_retry
 
-DEFAULT_STAC_API_URL = "http://localhost:8080"
+DEFAULT_STAC_API_URL = "http://localhost:8080/stac"  # STAC API aus docker/
+
+_YEAR = re.compile(r"^\d{4}$")
+_MONTH = re.compile(r"^(\d{4})-(\d{2})$")
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _bound(part: str, *, end: bool) -> str:
+    """Macht aus einem Jahr, Monat oder Tag einen RFC-3339-Zeitstempel."""
+    part = part.strip()
+    if part in ("", ".."):
+        return ".."
+    if _YEAR.match(part):
+        return f"{part}-12-31T23:59:59Z" if end else f"{part}-01-01T00:00:00Z"
+    if month := _MONTH.match(part):
+        if not end:
+            return f"{part}-01T00:00:00Z"
+        last = calendar.monthrange(int(month[1]), int(month[2]))[1]
+        return f"{part}-{last:02d}T23:59:59Z"
+    if _DAY.match(part):
+        return f"{part}T23:59:59Z" if end else f"{part}T00:00:00Z"
+    return part  # schon ein vollständiger Zeitstempel
+
+
+def normalize_datetime(value: str) -> str:
+    """Bringt einen Zeitraum in die Form, die stac-fastapi-pgstac verlangt.
+
+    Die STAC API akzeptiert nur RFC-3339-Zeitstempel (``2020-01-01T00:00:00Z``),
+    das Sprachmodell schreibt aber oft nur Daten oder Jahre. Ein einzelnes Jahr,
+    ein Monat oder ein Tag wird zum Intervall über den ganzen Zeitraum::
+
+        2020                   -> 2020-01-01T00:00:00Z/2020-12-31T23:59:59Z
+        2020-01-01/2023-12-31  -> 2020-01-01T00:00:00Z/2023-12-31T23:59:59Z
+        2022/..                -> 2022-01-01T00:00:00Z/..
+    """
+    parts = value.split("/")
+    if len(parts) == 1:
+        single = parts[0].strip()
+        if "T" in single:
+            return single
+        return f"{_bound(single, end=False)}/{_bound(single, end=True)}"
+    if len(parts) == 2:
+        return f"{_bound(parts[0], end=False)}/{_bound(parts[1], end=True)}"
+    raise AgentError(ErrorCode.INVALID_REQUEST, f"ungültiger Zeitraum: {value!r}")
+
 
 HEALTH_FIELDS = (
     "health:status",
@@ -184,7 +230,7 @@ class StacClient:
                 raise AgentError(ErrorCode.INVALID_REQUEST, "bbox braucht 4 Zahlen")
             params["bbox"] = ",".join(f"{float(v):g}" for v in bbox)
         if datetime:
-            params["datetime"] = datetime
+            params["datetime"] = normalize_datetime(datetime)
         if filter:
             params["filter"] = json.dumps(filter, separators=(",", ":"))
             params["filter-lang"] = "cql2-json"
