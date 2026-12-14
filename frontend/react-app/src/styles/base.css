@@ -2,27 +2,43 @@ html {
   height: 100%;
   scroll-padding-top: env(safe-area-inset-top, 0px);
 }
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 body {
   margin: 0;
   height: 100%;
-  font: 14px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    14px/1.45 'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   background: var(--bg);
   color: var(--text);
 }
 #root {
   height: 100%;
 }
-h1, h2, h3, p, ul, ol {
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
   margin: 0;
 }
-ul, ol {
+ul,
+ol {
   padding: 0;
   list-style: none;
 }
-button, input, select {
+button,
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -30,7 +46,7 @@ button {
   cursor: pointer;
 }
 button:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: default;
 }
 :focus-visible {
@@ -45,7 +61,8 @@ a {
 }
 .sr-only {
   position: absolute;
-  width: 1px; height: 1px;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -56,9 +73,9 @@ a {
   height: 100%;
   grid-template-columns: 330px minmax(0, 1fr) 290px;
   grid-template-rows: 62px minmax(0, 1fr) auto;
-  grid-template-areas: "header header header" "left map results" "left series results";
+  grid-template-areas: 'header header header' 'left map results' 'left series results';
 }
-.app[data-results="closed"] {
+.app[data-results='closed'] {
   grid-template-columns: 330px minmax(0, 1fr) 48px;
 }
 .area-left {
@@ -81,7 +98,6 @@ a {
   font-size: 15px;
   font-weight: 700;
 }
-
 
 .btn {
   border: 1.5px solid var(--brand);
@@ -164,8 +180,8 @@ a {
   align-items: center;
   gap: 6px;
 }
-.inline input[type="checkbox"],
-.inline input[type="radio"] {
+.inline input[type='checkbox'],
+.inline input[type='radio'] {
   accent-color: var(--brand);
 }
 .note {

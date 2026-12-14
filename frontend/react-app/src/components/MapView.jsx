@@ -1,6 +1,6 @@
-import { useState } from "react";
-import LayerPanel from "./LayerPanel.jsx";
-import Legend from "./Legend.jsx";
+import { useState } from 'react';
+import LayerPanel from './LayerPanel.jsx';
+import Legend from './Legend.jsx';
 
 export default function MapView() {
   const [year, setYear] = useState(2023);

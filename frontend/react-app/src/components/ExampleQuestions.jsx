@@ -1,4 +1,4 @@
-import { exampleQuestions } from "../data/mock.js";
+import { exampleQuestions } from '../data/mock.js';
 
 export default function ExampleQuestions({ onPick }) {
   return (
@@ -7,7 +7,9 @@ export default function ExampleQuestions({ onPick }) {
       <ul>
         {exampleQuestions.map((q) => (
           <li key={q}>
-            <button className="chip" onClick={() => onPick(q)}>{q}</button>
+            <button className="chip" onClick={() => onPick(q)}>
+              {q}
+            </button>
           </li>
         ))}
       </ul>

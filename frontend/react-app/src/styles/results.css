@@ -66,7 +66,7 @@
   padding: 1px 9px;
   font-size: 12px;
 }
-.badge:nth-child(n+2) {
+.badge:nth-child(n + 2) {
   background: var(--tag2);
   color: var(--tag2-t);
 }
@@ -80,10 +80,10 @@
   padding: 2px 8px;
   color: var(--brand);
 }
-.results[data-collapsed="true"] {
+.results[data-collapsed='true'] {
   padding: 18px 0;
   align-items: center;
 }
-.results[data-collapsed="true"] .results-head {
+.results[data-collapsed='true'] .results-head {
   justify-content: center;
 }

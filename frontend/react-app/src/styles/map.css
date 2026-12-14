@@ -4,7 +4,11 @@
   overflow: hidden;
   min-height: 280px;
   background-color: var(--map);
-  background-image: repeating-linear-gradient(135deg, transparent 0 12px, rgba(127,127,127,.07) 12px 14px);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 12px,
+    rgba(127, 127, 127, 0.07) 12px 14px
+  );
 }
 
 .zoom {
@@ -37,7 +41,8 @@
   flex-direction: column;
   gap: 8px;
 }
-.layers h3, .legend h3 {
+.layers h3,
+.legend h3 {
   font-size: 16px;
   font-weight: 700;
 }

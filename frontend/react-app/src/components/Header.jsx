@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState } from 'react';
 
 export default function Header({ mode, onModeChange }) {
-  const [lang, setLang] = useState("DE");
+  const [lang, setLang] = useState('DE');
 
   return (
     <header className="header">
@@ -13,17 +13,17 @@ export default function Header({ mode, onModeChange }) {
       <div className="mode-switch" role="tablist" aria-label="Suchmodus">
         <button
           role="tab"
-          aria-selected={mode === "assistant"}
+          aria-selected={mode === 'assistant'}
           aria-controls="left-panel"
-          onClick={() => onModeChange("assistant")}
+          onClick={() => onModeChange('assistant')}
         >
           KI-Assistent
         </button>
         <button
           role="tab"
-          aria-selected={mode === "search"}
+          aria-selected={mode === 'search'}
           aria-controls="left-panel"
-          onClick={() => onModeChange("search")}
+          onClick={() => onModeChange('search')}
         >
           Klassische Suche
         </button>
@@ -31,9 +31,13 @@ export default function Header({ mode, onModeChange }) {
 
       <div className="header-right">
         <div role="group" aria-label="Sprache" className="lang">
-          <button aria-pressed={lang === "DE"} onClick={() => setLang("DE")}>DE</button>
+          <button aria-pressed={lang === 'DE'} onClick={() => setLang('DE')}>
+            DE
+          </button>
           <span aria-hidden="true">|</span>
-          <button aria-pressed={lang === "EN"} onClick={() => setLang("EN")}>EN</button>
+          <button aria-pressed={lang === 'EN'} onClick={() => setLang('EN')}>
+            EN
+          </button>
         </div>
         <button className="plain">Hilfe ?</button>
       </div>

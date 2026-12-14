@@ -6,10 +6,10 @@ export default function ResultsPanel({ open, onToggle }) {
         <button
           className="plain collapse"
           aria-expanded={open}
-          aria-label={open ? "Ergebnisse einklappen" : "Ergebnisse ausklappen"}
+          aria-label={open ? 'Ergebnisse einklappen' : 'Ergebnisse ausklappen'}
           onClick={onToggle}
         >
-          {open ? "›" : "‹"}
+          {open ? '›' : '‹'}
         </button>
       </div>
       {open && <div className="results-body" />}
