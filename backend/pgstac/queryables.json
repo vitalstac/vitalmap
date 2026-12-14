@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "type": "object",
+  "title": "Queryables of the VitalSTAC Health Extension",
+  "properties": {
+    "health:status": {
+      "title": "Status",
+      "type": "string",
+      "enum": ["completed", "onGoing", "planned", "underDevelopment", "historicalArchive", "obsolete"]
+    },
+    "health:update_frequency": {
+      "title": "Update frequency",
+      "type": "string",
+      "enum": ["continual", "daily", "weekly", "fortnightly", "monthly", "quarterly", "biannually", "annually", "asNeeded", "irregular", "notPlanned", "unknown"]
+    },
+    "health:representation_type": {
+      "title": "Representation type",
+      "type": "array",
+      "items": {"type": "string", "enum": ["vector", "grid", "textTable", "tin", "stereoModel", "video", "timeSeries"]}
+    },
+    "health:spatial_resolution": {"title": "Spatial resolution (m)", "type": "number"},
+    "health:temporal_resolution": {"title": "Temporal resolution (ISO 8601 duration)", "type": "string"},
+    "health:scale": {"title": "Scale (denominator)", "type": "integer"},
+    "health:format": {
+      "title": "Format",
+      "type": "array",
+      "items": {"type": "string", "enum": ["COG", "GeoTIFF", "NetCDF", "Zarr", "GeoJSON", "FlatGeobuf", "GeoParquet", "GeoPackage", "Shapefile", "CSV", "XLSX", "Database", "API"]}
+    },
+    "keywords": {"title": "Keywords", "type": "array", "items": {"type": "string"}}
+  }
+}

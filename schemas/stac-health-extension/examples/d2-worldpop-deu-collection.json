@@ -1,0 +1,82 @@
+{
+    "type": "Collection",
+    "id": "worldpop-deu-population",
+    "stac_version": "1.1.0",
+    "stac_extensions": [
+        "https://vitalstac.github.io/health/v0.2.0/schema.json"
+    ],
+    "title": "Bevölkerungsverteilung Deutschland, 100m, 2020",
+    "description": "Räumliche Bevölkerungsverteilung für Deutschland im Jahr 2020 in 100m Auflösung. Quelle: WorldPop (University of Southampton), KBS: EPSG:4326.",
+    "license": "CC-BY-4.0",
+    "themes": [
+        {
+            "scheme": "https://isotc211.org",
+            "concepts": [
+                {
+                    "id": "society",
+                    "title": "Society"
+                }
+            ]
+        },
+        {
+            "scheme": "https://europa.eu",
+            "concepts": [
+                {
+                    "id": "pd",
+                    "title": "Population distribution - demography"
+                }
+            ]
+        }
+    ],
+    "health:status": "completed",
+    "health:update_frequency": "notPlanned",
+    "health:representation_type": [
+        "grid"
+    ],
+    "health:spatial_resolution": 100,
+    "health:format": [
+        "COG"
+    ],
+    "extent": {
+        "spatial": {
+            "bbox": [
+                [
+                    5.866,
+                    47.270,
+                    15.042,
+                    55.058
+                ]
+            ]
+        },
+        "temporal": {
+            "interval": [
+                [
+                    "2020-01-01T00:00:00Z",
+                    "2020-12-31T23:59:59Z"
+                ]
+            ]
+        }
+    },
+    "links": [
+        {
+            "rel": "root",
+            "href": "./d2-worldpop-deu-collection.json",
+            "type": "application/json"
+        },
+        {
+            "rel": "self",
+            "href": "https://vitalstac.github.io/health/v0.2.0/schema.json",
+            "type": "application/json"
+        },
+        {
+            "rel": "via",
+            "href": "https://worldpop.org",
+            "title": "WorldPop Open Population Repository"
+        },
+        {
+            "rel": "license",
+            "href": "https://creativecommons.org",
+            "title": "Creative Commons Attribution 4.0 International (CC BY 4.0)"
+        }
+    ]
+}

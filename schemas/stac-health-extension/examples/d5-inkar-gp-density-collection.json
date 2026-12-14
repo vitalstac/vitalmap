@@ -1,0 +1,82 @@
+{
+    "type": "Collection",
+    "id": "inkar-gp-density-districts",
+    "stac_version": "1.1.0",
+    "stac_extensions": [
+        "https://vitalstac.github.io/health/v0.2.0/schema.json"
+    ],
+    "title": "Hausärzte je 100.000 Einwohner auf Kreisebene (INKAR), Maßstab 1 : 250 000",
+    "description": "Versorgunsdichte mit Hausärztinnen und Hausärzten je 100.000 Einwohner auf Kreisebene im Maßstab 1:250.000. Quelle: BBSR; Geometrien BKG VG250, KBS: EPSG:4326.",
+    "license": "dl-de-by-2.0",
+    "themes": [
+        {
+            "scheme": "https://isotc211.org",
+            "concepts": [
+                {
+                    "id": "health",
+                    "title": "Health"
+                }
+            ]
+        },
+        {
+            "scheme": "https://europa.eu",
+            "concepts": [
+                {
+                    "id": "hh",
+                    "title": "Human health and safety"
+                }
+            ]
+        }
+    ],
+    "health:status": "completed",
+    "health:update_frequency": "annually",
+    "health:representation_type": [
+        "vector"
+    ],
+    "health:scale": 250000,
+    "health:format": [
+        "FlatGeobuf"
+    ],
+    "extent": {
+        "spatial": {
+            "bbox": [
+                [
+                    5.866,
+                    47.270,
+                    15.042,
+                    55.058
+                ]
+            ]
+        },
+        "temporal": {
+            "interval": [
+                [
+                    "2022-01-01T00:00:00Z",
+                    "2022-12-31T23:59:59Z"
+                ]
+            ]
+        }
+    },
+    "links": [
+        {
+            "rel": "root",
+            "href": "./d5-inkar-gp-density-collection.json",
+            "type": "application/json"
+        },
+        {
+            "rel": "self",
+            "href": "https://vitalstac.github.io/health/v0.2.0/schema.json",
+            "type": "application/json"
+        },
+        {
+            "rel": "via",
+            "href": "https://inkar.de",
+            "title": "INKAR - Indikatoren und Karten zur Raum - und Stadtentwicklung (BBSR)"
+        },
+        {
+            "rel": "license",
+            "href": "https://govdata.de",
+            "title": "Datenlizenz Deutschland - Namensnennung - Version 2.0 (dl-de/by-2-0)"
+        }
+    ]
+}
