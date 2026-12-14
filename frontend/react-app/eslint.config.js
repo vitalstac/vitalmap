@@ -14,7 +14,7 @@ export default tseslint.config(
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: [`**/*.{js,jsx,ts,tsx}`],
     languageOptions: {
-      exmaVersion: 2020,
+      ecmaVersion: 2020,
       globals: globals.browser,
       parserOptions: {
         exmaFeatures: {jsx: true},

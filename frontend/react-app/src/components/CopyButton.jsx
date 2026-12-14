@@ -8,7 +8,8 @@ export default function CopyButton({ text }) {
       await navigator.clipboard.writeText(text);
       setDone(true);
       setTimeout(() => setDone(false), 1500);
-    } catch {
+    } catch (err){
+      // Fehler beim Kopieren ignorieren
     }
   }
 
