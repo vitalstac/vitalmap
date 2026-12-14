@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+# local configuration files
+.env
+.env.local
