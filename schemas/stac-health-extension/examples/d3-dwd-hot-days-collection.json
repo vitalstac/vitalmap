@@ -51,6 +51,25 @@
     "health:format": [
         "COG"
     ],
+     "renders": {
+        "data": {
+            "title": "Anzahl heißer Tage (0–50 Tage/Jahr)",
+            "assets": [
+                "data"
+            ],
+            "rescale": [
+                [0, 50]
+            ],
+            "colormap_name": "cividis"
+        }
+    },
+    "summaries": {
+        "hot_days": {
+            "minimum": 0,
+            "maximum": 50,
+            "unit": "days"
+        }
+    },
     "extent": {
         "spatial": {
             "bbox": [
