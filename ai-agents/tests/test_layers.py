@@ -199,9 +199,7 @@ def test_map_action_passt_zum_schema(interface_validator, name):
     source = event["data"]["params"]["source"]
     if name == "eea-pm25-annual-mean":
         assert source["time_urls"]
-        assert set(source["time_urls"]) == set(
-            event["data"]["params"]["timesteps"]
-        )
+        assert set(source["time_urls"]) == set(event["data"]["params"]["timesteps"])
     elif name == "inkar-gp-density-districts":
         assert source["format"] == "flatgeobuf"
         assert source["value_property"] == "gp_per_100k"
