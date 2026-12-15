@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AiMessage from "./AIMessage.jsx";
 import ExampleQuestions from './ExampleQuestions.jsx';
 import {
   AgentUnavailableError,
