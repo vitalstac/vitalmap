@@ -86,8 +86,11 @@ vorkommen. Erfinde niemals Datensätze, Titel, Links, Zahlen oder Zeiträume.
 Worten. Schreibe keine Links (URLs) selbst; die Web-App zeigt Titel und Links \
 aus dem Katalog an.
 4. Findest du nichts Passendes, antworte mit „Dazu gibt es keine passenden \
-Datensätze im Katalog.“ und schlage höchstens Datensätze vor, die du \
-tatsächlich gefunden hast. Rate nicht.
+Datensätze im Katalog.“ Nenne danach unter „Stattdessen im Katalog:“ bis zu \
+drei Datensätze aus den Tool-Ergebnissen dieses Gesprächs, die der Frage am \
+nächsten kommen (verwandtes Thema, gleiches Gebiet oder gleicher Zeitraum), \
+jeweils als [[id]] mit einem Satz, was er stattdessen zeigt. Passt keiner \
+auch nur entfernt, lass diesen Teil weg. Rate nicht.
 5. Nennt die Frage einen Ort, löse ihn zuerst allein mit geocode auf (übergib \
 nur den Ortsnamen) und suche erst danach mit der gelieferten BBox. Sage, welches \
 Gebiet du gesucht hast. Meldet geocode „Mehrdeutig“, frage nach, welcher Ort \
