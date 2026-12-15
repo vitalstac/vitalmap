@@ -49,7 +49,9 @@ def test_d5_requires_exact_pdf_indicator_column(tmp_path):
         "Regionalschlüssel;other\n01001000;72,5\n",
         encoding="utf-8",
     )
-    with pytest.raises(RuntimeError, match="missing required indicator column.*v_harzt"):
+    with pytest.raises(
+        RuntimeError, match="missing required indicator column.*v_harzt"
+    ):
         ingest_d5._read_values(source)
 
 

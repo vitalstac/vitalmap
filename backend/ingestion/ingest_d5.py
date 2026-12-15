@@ -30,10 +30,7 @@ VALUE_MINIMUM, VALUE_MAXIMUM = 40.0, 140.0
 SIMPLIFY_METERS = 250
 BBOX = [5.866, 47.27, 15.042, 55.058]
 TABLE_EXTENSION = "https://stac-extensions.github.io/table/v1.2.0/schema.json"
-VG250_ZIP_LAYER = (
-    "vg250_12-31.utm32s.shape.ebenen/"
-    "vg250_ebenen_1231/VG250_KRS.shp"
-)
+VG250_ZIP_LAYER = "vg250_12-31.utm32s.shape.ebenen/vg250_ebenen_1231/VG250_KRS.shp"
 _SAMPLE_PRINTED = False
 
 
@@ -117,8 +114,7 @@ def _read_values(path: Path | None = None) -> pd.DataFrame:
     rows_read = len(table)
     invalid_area = table["ags"].isna()
     dropped_invalid_rows = [
-        {"key": parsed[2], "name": parsed[1]}
-        for parsed in parsed_areas[invalid_area]
+        {"key": parsed[2], "name": parsed[1]} for parsed in parsed_areas[invalid_area]
     ]
     table = table.loc[~invalid_area].copy()
     rows_dropped = int(invalid_area.sum())
@@ -135,9 +131,7 @@ def _read_values(path: Path | None = None) -> pd.DataFrame:
     if missing_values.any():
         missing_ags = sorted(table.loc[missing_values, "ags"].unique().tolist())
         log.error("D5 missing Hausärzte values for AGS: %s", missing_ags)
-        raise RuntimeError(
-            f"D5 has missing Hausärzte values for AGS: {missing_ags}"
-        )
+        raise RuntimeError(f"D5 has missing Hausärzte values for AGS: {missing_ags}")
     if table["ags"].duplicated().any():
         duplicate_count = int(table["ags"].duplicated(False).sum())
         raise RuntimeError(
@@ -167,8 +161,7 @@ def _read_districts(path: Path | None = None) -> gpd.GeoDataFrame:
     else:
         districts = gpd.read_file(path)
     districts.columns = [
-        c.upper() if c.lower() != "geometry" else "geometry"
-        for c in districts.columns
+        c.upper() if c.lower() != "geometry" else "geometry" for c in districts.columns
     ]
     if "GF" not in districts.columns:
         raise RuntimeError("BKG VG250 Kreise layer is missing mandatory GF column.")
@@ -178,14 +171,18 @@ def _read_districts(path: Path | None = None) -> gpd.GeoDataFrame:
         raise RuntimeError("BKG VG250 Kreise layer is missing district names (GEN).")
     if districts.crs is None:
         raise RuntimeError("BKG VG250 Kreise layer has no CRS.")
-    districts = districts.loc[pd.to_numeric(districts["GF"], errors="coerce") == 4].copy()
+    districts = districts.loc[
+        pd.to_numeric(districts["GF"], errors="coerce") == 4
+    ].copy()
     if districts.empty:
         raise RuntimeError("BKG VG250 GF=4 filter returned no districts.")
     districts["ags"] = districts["AGS"].map(_geometry_ags)
     if districts["ags"].isna().any():
         raise RuntimeError("BKG VG250 contains invalid AGS values after GF=4 filter.")
     if districts["ags"].duplicated().any():
-        duplicates = sorted(districts.loc[districts["ags"].duplicated(False), "ags"].unique())
+        duplicates = sorted(
+            districts.loc[districts["ags"].duplicated(False), "ags"].unique()
+        )
         raise RuntimeError(f"BKG GF=4 filter leaves non-unique AGS: {duplicates}")
     return districts.rename(columns={"GEN": "name"})[["ags", "name", "geometry"]]
 
@@ -224,7 +221,9 @@ def _join_and_write() -> D5IngestSummary:
     joined = joined[["ags", "name", "gp_per_100k", "year", "geometry"]]
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(
-        prefix=f".{OUTPUT_PATH.stem}.", suffix=OUTPUT_PATH.suffix, dir=OUTPUT_PATH.parent
+        prefix=f".{OUTPUT_PATH.stem}.",
+        suffix=OUTPUT_PATH.suffix,
+        dir=OUTPUT_PATH.parent,
     )
     os.close(fd)
     temp_path = Path(temp_name)
@@ -257,10 +256,15 @@ def _load_item(count: int, minimum: float, maximum: float) -> None:
         "collection": COLLECTION_ID,
         "geometry": {
             "type": "Polygon",
-            "coordinates": [[
-                [BBOX[0], BBOX[1]], [BBOX[2], BBOX[1]], [BBOX[2], BBOX[3]],
-                [BBOX[0], BBOX[3]], [BBOX[0], BBOX[1]],
-            ]],
+            "coordinates": [
+                [
+                    [BBOX[0], BBOX[1]],
+                    [BBOX[2], BBOX[1]],
+                    [BBOX[2], BBOX[3]],
+                    [BBOX[0], BBOX[3]],
+                    [BBOX[0], BBOX[1]],
+                ]
+            ],
         },
         "bbox": BBOX,
         "properties": {

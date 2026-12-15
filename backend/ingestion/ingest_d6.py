@@ -28,9 +28,7 @@ OUTPUT_PATH = Path("/data/public/vectors/d6/hospitals.geojson")
 COLLECTION_ID = "osm-hospitals-nrw"
 COLLECTION_BBOX = [5.866, 50.323, 9.462, 52.531]
 REFRESH_SECONDS = 7 * 24 * 60 * 60
-PROCESSING_EXTENSION = (
-    "https://stac-extensions.github.io/processing/v1.2.0/schema.json"
-)
+PROCESSING_EXTENSION = "https://stac-extensions.github.io/processing/v1.2.0/schema.json"
 
 
 def _run_osmium(command: Sequence[str], step: str, input_path: Path) -> None:
@@ -309,8 +307,7 @@ def run_d6_ingest() -> None:
 
     if not OUTPUT_PATH.is_file() or OUTPUT_PATH.stat().st_size == 0:
         raise RuntimeError(
-            f"D6 OSM hospitals dataset requires a non-empty GeoJSON file: "
-            f"{OUTPUT_PATH}"
+            f"D6 OSM hospitals dataset requires a non-empty GeoJSON file: {OUTPUT_PATH}"
         )
 
     snapshot_time = datetime.fromtimestamp(pbf_path.stat().st_mtime, UTC)

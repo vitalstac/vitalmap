@@ -149,9 +149,7 @@ def test_join_logs_unmatched_and_rejects_more_than_five(monkeypatch, caplog):
     assert "00002" in caplog.text
 
 
-def test_join_summary_contains_unmatched_and_v_harzt_statistics(
-    tmp_path, monkeypatch
-):
+def test_join_summary_contains_unmatched_and_v_harzt_statistics(tmp_path, monkeypatch):
     values = pd.DataFrame(
         {
             "ags": ["01001", "01002"],
@@ -204,7 +202,9 @@ def test_run_ingest_logs_summary_fields(tmp_path, monkeypatch, capsys):
     )
     monkeypatch.setattr(ingest_d5, "_join_and_write", lambda: summary)
     loaded_items = []
-    monkeypatch.setattr(ingest_d5, "_load_item", lambda *args: loaded_items.append(args))
+    monkeypatch.setattr(
+        ingest_d5, "_load_item", lambda *args: loaded_items.append(args)
+    )
 
     assert ingest_d5.run_d5_ingest()
 
