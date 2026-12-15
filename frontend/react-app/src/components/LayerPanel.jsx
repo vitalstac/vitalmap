@@ -1,13 +1,14 @@
-import { useState } from 'react';
+const MIN_YEAR = 1951;
+const MAX_YEAR = 2025;
 
-const MIN_YEAR = 2020;
-const MAX_YEAR = 2023;
-
-export default function LayerPanel({ year, onYearChange }) {
-  const [pm25, setPm25] = useState(true);
-  const [hospitals, setHospitals] = useState(false);
-  const [opacity, setOpacity] = useState(70);
-
+export default function LayerPanel({
+  year,
+  onYearChange,
+  hotDaysVisible,
+  onHotDaysChange,
+  opacity,
+  onOpacityChange,
+}) {
   return (
     <section className="layers float" aria-labelledby="layers-title">
       <h3 id="layers-title">Ebenen</h3>
@@ -15,10 +16,10 @@ export default function LayerPanel({ year, onYearChange }) {
       <label className="inline">
         <input
           type="checkbox"
-          checked={pm25}
-          onChange={(e) => setPm25(e.target.checked)}
+          checked={hotDaysVisible}
+          onChange={(event) => onHotDaysChange(event.target.checked)}
         />
-        Jahresmittel beispiel {year}
+        Heiße Tage (DWD)
       </label>
 
       <label className="opacity">
@@ -27,18 +28,12 @@ export default function LayerPanel({ year, onYearChange }) {
           type="range"
           min="0"
           max="100"
-          value={opacity}
-          onChange={(e) => setOpacity(Number(e.target.value))}
+          value={Math.round(opacity * 100)}
+          onChange={(event) =>
+            onOpacityChange(Number(event.target.value) / 100)
+          }
+          aria-label="Deckkraft der Datenebene"
         />
-      </label>
-
-      <label className="inline">
-        <input
-          type="checkbox"
-          checked={hospitals}
-          onChange={(e) => setHospitals(e.target.checked)}
-        />
-        Krankenhäuser beispiel
       </label>
 
       <div className="year" role="group" aria-label="Jahr">
