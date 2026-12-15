@@ -3,15 +3,21 @@ export const BBOX = '5.87,50.32,9.46,52.53';
 export const exampleQuestions = ['Hausärzte in Münster?'];
 
 export const initialMessages = [
-  { id: 1, role: "user", text: "Zeige heiße Tage in NRW für 2020–2023" },
+  { id: 1, role: 'user', text: 'Zeige heiße Tage in NRW für 2020–2023' },
   {
     id: 2,
-    role: "ai",
-    before: "Ich habe 1 passenden Datensatz im Katalog gefunden: ",
-    bold: "Anzahl heißer Tage (Tmax >= 30  °C je Jahr (DWD)",
-    after: ", 1-km-Raster, Einheit: Tage/Jahr. Er ist jetzt für 2023 auf der Karte eingeblendet.",
+    role: 'ai',
+    before: 'Ich habe 1 passenden Datensatz im Katalog gefunden: ',
+    bold: 'Anzahl heißer Tage (Tmax >= 30  °C je Jahr (DWD)',
+    after:
+      ', 1-km-Raster, Einheit: Tage/Jahr. Er ist jetzt für 2023 auf der Karte eingeblendet.',
     request: `GET /stac/collections?q=heiße%20Tage&bbox=${BBOX}&datetime=2020-01-01/2023-12-31`,
-    sources: [{id: "dwd-hot-days-annual", href: "https://opendata.dwd.de/climate_environment/CDC/grids_germany/annual/hot_days/"}],
+    sources: [
+      {
+        id: 'dwd-hot-days-annual',
+        href: 'https://opendata.dwd.de/climate_environment/CDC/grids_germany/annual/hot_days/',
+      },
+    ],
   },
 ];
 
