@@ -591,13 +591,22 @@ def layer_spec_payload(layer: LayerSpec) -> dict[str, Any]:
         source = {"url": layer.source.tiles[0]}
         if layer.source.time_steps:
             timesteps = [step.datetime for step in layer.source.time_steps]
+            source["time_urls"] = {
+                step.datetime: step.tiles[0] for step in layer.source.time_steps
+            }
     elif isinstance(layer.source, VectorSource):
-        source = {"url": layer.source.url}
+        source = {
+            "url": layer.source.url,
+            "format": layer.source.format,
+            "value_property": layer.source.value_property,
+        }
     else:
         source = {
             "url": layer.source.data_url,
             "locations_url": layer.source.locations_url,
             "join_column": layer.source.join_key,
+            "time_column": layer.source.time_column,
+            "value_column": layer.source.value_column,
         }
     legend = layer.legend
     return {

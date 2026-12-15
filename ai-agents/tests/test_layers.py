@@ -196,5 +196,18 @@ def test_map_action_passt_zum_schema(interface_validator, name):
     )
     event = add_layer_event(derive_layer_spec(load(name), items, SETTINGS))
     assert event["event"] == "map_action" and event["data"]["action"] == "add_layer"
+    source = event["data"]["params"]["source"]
+    if name == "eea-pm25-annual-mean":
+        assert source["time_urls"]
+        assert set(source["time_urls"]) == set(
+            event["data"]["params"]["timesteps"]
+        )
+    elif name == "inkar-gp-density-districts":
+        assert source["format"] == "flatgeobuf"
+        assert source["value_property"] == "gp_per_100k"
+    elif name == "rki-covid19-incidence-districts":
+        assert source["join_column"] == "ags"
+        assert source["time_column"] == "datum"
+        assert source["value_column"] == "inzidenz"
     json.dumps(event)  # muss serialisierbar sein
     interface_validator("sse-events").validate(event)
