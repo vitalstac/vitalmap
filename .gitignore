@@ -1,0 +1,22 @@
+# local configuration files
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node and front end
+node_modules/
+dist/
+
+# Operating system & IDE
+.DS_Store
+Thumbs.db
+
+# Generated geodata ignored
+data/*
+!.data/.gitkeep
