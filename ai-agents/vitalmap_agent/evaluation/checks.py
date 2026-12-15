@@ -188,6 +188,9 @@ class CaseResult:
     t_first_event: float | None = None
     t_done: float | None = None
     grounding_removed: int = 0
+    # Nur bei Fallenfragen: belegte Datensätze, die der Agent stattdessen
+    # vorschlägt (#4). Informativ, nicht Teil der Bewertung.
+    alternatives: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return self.__dict__.copy()
@@ -224,6 +227,13 @@ def _grounding_removed(run: AgentRun) -> int:
     return 0
 
 
+def _citations(run: AgentRun) -> list[str]:
+    for event in run.of_type("done"):
+        grounding = event.data.get("grounding") or {}
+        return [str(c) for c in grounding.get("citations", [])]
+    return []
+
+
 def evaluate_case(
     case: dict[str, Any], run: AgentRun, known: set[str], places: dict[str, list[float]]
 ) -> CaseResult:
@@ -236,9 +246,11 @@ def evaluate_case(
     if not run.of_type("done") and not run.error_code:
         reasons.append("kein done-Ereignis")
 
+    alternatives: list[str] = []
     if expected.get("keine_treffer"):
         # Fallenfrage: keine erfundenen Datensätze, klare Aussage.
         answer = run.answer
+        alternatives = [c for c in _citations(run) if c in known]
         invented = unknown_ids_in_answer(answer, known)
         if invented:
             reasons.append(f"unbekannte IDs in der Antwort: {sorted(invented)}")
@@ -272,6 +284,7 @@ def evaluate_case(
         t_first_event=run.t_first_event,
         t_done=run.t_done,
         grounding_removed=_grounding_removed(run),
+        alternatives=alternatives,
     )
 
 
@@ -302,6 +315,8 @@ def summarize(results: list[CaseResult], min_passed: int = 12) -> Summary:
 
 def to_markdown(results: list[CaseResult], summary: Summary, title: str) -> str:
     """Ergebnisbericht für das Repository (eval/results)."""
+    traps = [r for r in results if r.category == "falle"]
+    with_alternatives = sum(bool(r.alternatives) for r in traps)
     lines = [
         f"# {title}",
         "",
@@ -309,17 +324,21 @@ def to_markdown(results: list[CaseResult], summary: Summary, title: str) -> str:
         f"(gefordert: {summary.min_passed})",
         f"* Fallenfragen ohne erfundenen Datensatz: **{summary.traps_passed} von "
         f"{summary.traps_total}**",
+        f"* Fallenfragen mit Alternativen aus dem Katalog: {with_alternatives} von "
+        f"{len(traps)} (informativ)",
         f"* Abnahmekriterium erfüllt: **{'ja' if summary.accepted else 'nein'}**",
         "",
-        "| ID | Kategorie | Ergebnis | bis done (s) | Grounding entfernt | Gründe |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| ID | Kategorie | Ergebnis | bis done (s) | Grounding entfernt "
+        "| Alternativen | Gründe |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in results:
         done = f"{r.t_done:.1f}" if r.t_done is not None else "–"
         reasons = "; ".join(r.reasons).replace("|", "/") or "–"
         result = "bestanden" if r.passed else "nicht bestanden"
+        alternatives = ", ".join(r.alternatives) or "–"
         lines.append(
             f"| {r.id} | {r.category} | {result} | {done} "
-            f"| {r.grounding_removed} | {reasons} |"
+            f"| {r.grounding_removed} | {alternatives} | {reasons} |"
         )
     return "\n".join(lines) + "\n"

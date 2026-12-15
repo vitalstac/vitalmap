@@ -266,6 +266,24 @@ def test_fallenfrage_bestanden():
     assert evaluate("F1", run).passed
 
 
+def test_fallenfrage_mit_alternative_aus_dem_katalog_ist_bestanden():
+    run = run_with(
+        done(
+            "Dazu gibt es keine passenden Datensätze im Katalog. Stattdessen im "
+            "Katalog: [[rki-covid19-incidence-districts]].",
+            "rki-covid19-incidence-districts",
+        )
+    )
+    assert evaluate("F1", run).passed
+
+
+def test_fallenfrage_merkt_sich_die_vorgeschlagenen_alternativen():
+    run = run_with(
+        done("Keine passenden Datensätze.", "rki-covid19-incidence-districts")
+    )
+    assert evaluate("F1", run).alternatives == ["rki-covid19-incidence-districts"]
+
+
 def test_fallenfrage_mit_erfundener_id():
     run = run_with(
         done("Nutzen Sie krebsregister-nrw-2019 – keine passenden Datensätze sonst.")
