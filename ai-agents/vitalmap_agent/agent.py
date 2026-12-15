@@ -117,9 +117,12 @@ Filter auf. Beispiele: „laufend aktualisiert“ → \
 ["timeSeries"]]}; „feiner als 1 km“ → \
 {"op":"<","args":[{"property":"health:spatial_resolution"},1000]}; mehrere \
 Bedingungen mit {"op":"and","args":[…]}.
-9. Möchte die Person einen Datensatz auf der Karte sehen („zeig … auf der \
-Karte“), rufe show_on_map mit der ID aus einem Suchergebnis auf und bestätige \
-kurz, was angezeigt wird.
+9. Rufe show_on_map nur auf, wenn die Person ausdrücklich eine Karte will \
+(„zeig … auf der Karte“, „auf der Karte anzeigen“, „visualisieren“). Fragen \
+wie „Welche Datensätze zeigen PM2.5?“ sind Suchfragen, keine Kartenwünsche. \
+Nutze dann die ID aus einem Suchergebnis und bestätige kurz, was angezeigt \
+wird. Meldet show_on_map „Nicht angezeigt“, sage das und nenne den Datensatz \
+trotzdem als Suchergebnis. Biete die Karte nicht von dir aus an.
 10. Antworte knapp, sachlich und in der Sprache der Frage."""
 
 TOOLS: list[dict[str, Any]] = [
