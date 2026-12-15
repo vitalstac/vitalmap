@@ -5,8 +5,8 @@
     "stac_extensions": [
         "https://vitalstac.github.io/health/v0.2.0/schema.json"
     ],
-    "title": "Hausärzte je 100.000 Einwohner auf Kreisebene (INKAR), Maßstab 1 : 250 000",
-    "description": "Versorgunsdichte mit Hausärztinnen und Hausärzten je 100.000 Einwohner auf Kreisebene im Maßstab 1:250.000. Quelle: BBSR; Geometrien BKG VG250, KBS: EPSG:4326.",
+    "title": "Hausärzte je 100.000 Einwohner auf Kreisebene (Deutschlandatlas), Maßstab 1 : 250 000",
+    "description": "Versorgunsdichte mit Hausärztinnen und Hausärzten je 100.000 Einwohner auf Kreisebene im Maßstab 1:250.000. Source: Deutschlandatlas (v_harzt), data basis Bundesärztekammer, 2022; geometries © BKG VG250, EPSG:4326. License: dl-de/by-2-0 applies to geometries only; attribute license not yet confirmed (TODO: verify with Deutschlandatlas).",
     "keywords": [
     "Hausärzte",
     "Ärztedichte",
@@ -14,12 +14,12 @@
     "Gesundheitsversorgung",
     "healthcare",
     "medizinische Versorgung",
-    "INKAR",
-    "BBSR",
+    "Deutschlandatlas",
+    "Bundesärztekammer",
     "Landkreise"
     ],
 
-    "license": "dl-de-by-2.0",
+    "license": "other",
     "themes": [
         {
             "scheme": "https://isotc211.org",
@@ -82,13 +82,18 @@
         },
         {
             "rel": "via",
-            "href": "https://inkar.de",
-            "title": "INKAR - Indikatoren und Karten zur Raum - und Stadtentwicklung (BBSR)"
+            "href": "https://deutschlandatlas.bund.de/",
+            "title": "Deutschlandatlas (Destatis/BMWSB)"
+        },
+        {
+            "rel": "via",
+            "href": "https://gdz.bkg.bund.de/index.php/default/digitale-geodaten/verwaltungsgebiete/verwaltungsgebiete-1-250-000-stand-31-12-vg250-31-12.html",
+            "title": "BKG VG250 geometries only; dl-de/by-2-0"
         },
         {
             "rel": "license",
-            "href": "https://govdata.de",
-            "title": "Datenlizenz Deutschland - Namensnennung - Version 2.0 (dl-de/by-2-0)"
+            "href": "https://www.govdata.de/dl-de/by-2-0",
+            "title": "BKG VG250 geometries only: dl-de/by-2-0"
         }
     ]
 }

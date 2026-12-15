@@ -5,7 +5,11 @@ import os
 import subprocess
 import sys
 
+import httpx
 from ingest_d3 import run_d3_ingest
+from ingest_d4 import run_d4_ingest
+from ingest_d5 import run_d5_ingest
+from ingest_d6 import run_d6_ingest
 
 DATA_DIR = os.environ.get("INGEST_DATA_DIR", "/data/collections")
 PATTERN = os.environ.get("INGEST_PATTERN", "d[0-9]-*.json")
@@ -56,15 +60,45 @@ def main():
         if run(["pypgstac", "load", "collections", f, "--method", "upsert"]) != 0:
             return 1
 
-    for f in valid:
-        if run(["pypgstac", "load", "collections", f, "--method", "upsert"]) != 0:
-            return 1
-
+    source_results = []
     if any(os.path.basename(f) == "d3-dwd-hot-days-collection.json" for f in valid):
-        run_d3_ingest()
+        try:
+            source_results.append(run_d3_ingest() is not False)
+        except httpx.HTTPError as error:
+            print(f"Skipping D3: source download failed: {error}", flush=True)
+            source_results.append(False)
+
+    skip_d4_d6 = os.environ.get("INGEST_SKIP_D4_D6", "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    if skip_d4_d6:
+        print("Skipping D4-D6 source ingestion (INGEST_SKIP_D4_D6).", flush=True)
+    else:
+        if any(os.path.basename(f) == "d4-rki-covid19-collection.json" for f in valid):
+            source_results.append(run_d4_ingest())
+
+        if any(
+            os.path.basename(f) == "d5-inkar-gp-density-collection.json" for f in valid
+        ):
+            source_results.append(run_d5_ingest())
+
+        if any(
+            os.path.basename(f) == "d6-osm-hospitals-collection.json" for f in valid
+        ):
+            try:
+                source_results.append(run_d6_ingest())
+            except httpx.HTTPError as error:
+                print(f"Skipping D6: source download failed: {error}", flush=True)
+                source_results.append(False)
 
     # 4. queryables
     if run(["pypgstac", "load_queryables", QUERYABLES]) != 0:
+        return 1
+
+    if source_results and not any(source_results):
+        print("No configured data source could be ingested.", flush=True)
         return 1
 
     print(f"Done: {len(valid)} loaded, {len(invalid)} rejected.")
