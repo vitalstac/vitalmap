@@ -286,6 +286,7 @@ def _load_item(count: int, minimum: float, maximum: float) -> None:
                 "license not yet confirmed (TODO: verify with Deutschlandatlas)"
             ),
             "health:representation_type": ["vector"],
+            "health:scale": 250000,
             "health:format": ["FlatGeobuf"],
             "processing:lineage": (
                 "Deutschlandatlas KRS1222 v_harzt (2022; data basis: "
