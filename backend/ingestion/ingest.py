@@ -68,18 +68,30 @@ def main():
             print(f"Skipping D3: source download failed: {error}", flush=True)
             source_results.append(False)
 
-    if any(os.path.basename(f) == "d4-rki-covid19-collection.json" for f in valid):
-        source_results.append(run_d4_ingest())
+    skip_d4_d6 = os.environ.get("INGEST_SKIP_D4_D6", "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    if skip_d4_d6:
+        print("Skipping D4-D6 source ingestion (INGEST_SKIP_D4_D6).", flush=True)
+    else:
+        if any(os.path.basename(f) == "d4-rki-covid19-collection.json" for f in valid):
+            source_results.append(run_d4_ingest())
 
-    if any(os.path.basename(f) == "d5-inkar-gp-density-collection.json" for f in valid):
-        source_results.append(run_d5_ingest())
+        if any(
+            os.path.basename(f) == "d5-inkar-gp-density-collection.json" for f in valid
+        ):
+            source_results.append(run_d5_ingest())
 
-    if any(os.path.basename(f) == "d6-osm-hospitals-collection.json" for f in valid):
-        try:
-            source_results.append(run_d6_ingest())
-        except httpx.HTTPError as error:
-            print(f"Skipping D6: source download failed: {error}", flush=True)
-            source_results.append(False)
+        if any(
+            os.path.basename(f) == "d6-osm-hospitals-collection.json" for f in valid
+        ):
+            try:
+                source_results.append(run_d6_ingest())
+            except httpx.HTTPError as error:
+                print(f"Skipping D6: source download failed: {error}", flush=True)
+                source_results.append(False)
 
     # 4. queryables
     if run(["pypgstac", "load_queryables", QUERYABLES]) != 0:
