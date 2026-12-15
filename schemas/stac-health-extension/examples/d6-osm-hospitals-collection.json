@@ -7,6 +7,20 @@
     ],
     "title": "Krankenhausstandorte in Nordrhein-Westfalen",
     "description": "Punktgeometrien der Krankenhausstandorte in Nordrhein-Westfalen. Quelle: OpenStreetMap-Mitwirkende, KBS: EPSG:4326.",
+    "keywords": [
+    "Krankenhäuser",
+    "Krankenhaus",
+    "hospitals",
+    "Kliniken",
+    "Gesundheitsinfrastruktur",
+    "healthcare",
+    "Notfallversorgung",
+    "OpenStreetMap",
+    "OSM",
+    "NRW",
+    "Nordrhein-Westfalen"
+    ],
+
     "license": "ODbL-1.0",
     "themes": [
         {
