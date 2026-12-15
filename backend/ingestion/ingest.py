@@ -63,7 +63,7 @@ def main():
     source_results = []
     if any(os.path.basename(f) == "d3-dwd-hot-days-collection.json" for f in valid):
         try:
-            source_results.append(run_d3_ingest())
+            source_results.append(run_d3_ingest() is not False)
         except httpx.HTTPError as error:
             print(f"Skipping D3: source download failed: {error}", flush=True)
             source_results.append(False)
