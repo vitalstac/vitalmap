@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AiMessage from './AIMessage.jsx';
 import ExampleQuestions from './ExampleQuestions.jsx';
+import { initialMessages } from '../data/mock.js';
 import {
   AgentUnavailableError,
   newSessionId,
@@ -29,7 +30,7 @@ function failureFor(err) {
 }
 
 export default function ChatPanel({ context, onMapAction }) {
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(initialMessages);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [sessionId] = useState(newSessionId);
@@ -182,6 +183,9 @@ export default function ChatPanel({ context, onMapAction }) {
                 </ul>
               </div>
             );
+          }
+          if (m.role == 'ai') {
+            return <AiMessage key={m.id} message={m} />;
           }
           return (
             <div key={m.id} className="ai-card">
