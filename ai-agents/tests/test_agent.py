@@ -154,12 +154,21 @@ def test_grounding_entfernt_erfundene_datensaetze():
     answer = "Siehe [[eea-pm25-annual-mean]] und [[krebsregister-nrw-2019]]."
     checked, report = check_answer(answer, [TOOL_RESULT])
     assert "krebsregister" not in checked and "[nicht im Katalog]" in checked
-    assert "[[eea-pm25-annual-mean]]" in checked
     assert report == {
         "grounded": False,
         "removed": ["krebsregister-nrw-2019"],
         "citations": ["eea-pm25-annual-mean"],
     }
+
+
+def test_belegte_markierung_wird_durch_den_titel_ersetzt():
+    checked, _ = check_answer("Siehe [[eea-pm25-annual-mean]].", [TOOL_RESULT])
+    assert checked == "Siehe PM2.5 annual mean."
+
+
+def test_fettdruck_aus_markdown_wird_entfernt():
+    checked, _ = check_answer("**Hinweis:** nichts gefunden.", [])
+    assert checked == "Hinweis: nichts gefunden."
 
 
 def test_grounding_entfernt_erfundene_links():
@@ -541,6 +550,26 @@ async def test_show_on_map_raster_mit_zeitschritten(interface_validator):
     assert [t[:4] for t in spec["timesteps"]] == ["2020", "2021", "2022", "2023"]
     assert "4 Zeitschritte" in backend.seen[1][-1]["content"]
     assert events[-1]["data"]["grounding"]["citations"] == ["eea-pm25-annual-mean"]
+
+
+@pytest.mark.asyncio
+async def test_show_on_map_raster_ohne_items_erzeugt_keine_karte():
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [show_call("worldpop-deu-population")]},
+        {"content": "Dafür gibt es noch keine Kartendaten."},
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac()))
+    assert "map_action" not in [e["event"] for e in events]
+
+
+@pytest.mark.asyncio
+async def test_show_on_map_raster_ohne_items_sagt_dem_modell_den_grund():
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [show_call("worldpop-deu-population")]},
+        {"content": "Dafür gibt es noch keine Kartendaten."},
+    )
+    await collect(VitalMapAgent(backend, demo_stac()))
+    assert "noch keine Rasterdaten" in backend.seen[1][-1]["content"]
 
 
 @pytest.mark.asyncio

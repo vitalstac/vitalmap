@@ -58,6 +58,11 @@ NO_ANSWER = {
     "en": "I found no matching datasets in the catalogue.",
 }
 WORLD_BBOX = [-180.0, -90.0, 180.0, 90.0]
+NO_RASTER_DATA = (
+    "Nicht angezeigt: Zu diesem Datensatz liegen im Katalog noch keine "
+    "Rasterdaten (Items) vor, daher kann er noch nicht auf der Karte erscheinen. "
+    "Sage das so und behaupte nicht, er sei angezeigt."
+)
 NO_KEYWORD_HITS = {
     "de": (
         "Das Stichwort q ergab keine Treffer. Unten stehen alle Datensätze, die "
@@ -83,8 +88,9 @@ einem Datensatz nutze get_collection.
 vorkommen. Erfinde niemals Datensätze, Titel, Links, Zahlen oder Zeiträume.
 3. Nenne jeden Datensatz mit seiner ID in doppelten eckigen Klammern, z. B. \
 [[eea-pm25-annual-mean]], gefolgt von einer kurzen Beschreibung in eigenen \
-Worten. Schreibe keine Links (URLs) selbst; die Web-App zeigt Titel und Links \
-aus dem Katalog an.
+Worten. Die Markierung wird automatisch durch den Titel aus dem Katalog \
+ersetzt; wiederhole den Titel daher nicht. Schreibe keine Links (URLs) selbst; \
+die Web-App zeigt die Links aus dem Katalog an.
 4. Findest du nichts Passendes, antworte mit „Dazu gibt es keine passenden \
 Datensätze im Katalog.“ Nenne danach unter „Stattdessen im Katalog:“ bis zu \
 drei Datensätze aus den Tool-Ergebnissen dieses Gesprächs, die der Frage am \
@@ -352,13 +358,16 @@ def check_answer(
     (Format aus ``sse-events.schema.json``).
     """
     evidence = Evidence.from_messages(messages)
-    result = ground_text(answer, evidence, lang=lang, keep_markers=True)
+    # Belegte Marker [[id]] werden durch den Titel aus dem Katalog ersetzt, damit
+    # die Web-App lesbaren Text zeigt; die IDs stehen in ``citations``.
+    result = ground_text(answer, evidence, lang=lang, keep_markers=False)
     report = {
         "grounded": result.grounded,
         "removed": [removal.value for removal in result.removed],
         "citations": [citation["id"] for citation in result.citations],
     }
-    return result.text, report
+    # Die Web-App zeigt reinen Text; Fettdruck aus Markdown käme sonst als „**“.
+    return result.text.replace("**", ""), report
 
 
 # ---------------------------------------------------------------------------
@@ -623,6 +632,16 @@ class VitalMapAgent:
             return json.dumps(
                 {"collection": source, "result": err.reason}, ensure_ascii=False
             )
+        if layer.kind == "raster" and not items:
+            # Der Tiler zeichnet nur Items. Ohne ein einziges Item bliebe die
+            # Karte leer, obwohl der Agent „angezeigt“ melden würde.
+            items, items_event = await self.stac.get_items(collection_id, limit=1)
+            writer({"event": "stac_query", "data": items_event})
+            if not items:
+                return json.dumps(
+                    {"collection": source, "result": NO_RASTER_DATA},
+                    ensure_ascii=False,
+                )
         writer(add_layer_event(layer))
         return json.dumps(
             {"collection": source, "result": describe_for_model(layer)},
