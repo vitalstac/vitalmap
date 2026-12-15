@@ -1,41 +1,29 @@
-# VitalMap – Frontend
+# VitalMap Frontend
 
-Das Frontend von **VitalMap** ist eine moderne React-Webanwendung zur interaktiven Visualisierung, Analyse und Abfrage von Geodaten und Zeitreihen.
+The VitalMap frontend is a React application built with Vite. It provides the
+map interface, assistant and search panels, results, and time-series view.
 
-## Features
+## Requirements
 
-- **Interaktive Kartenansicht (`MapView` & `LayerPanel`):** Darstellung von Geodaten-Layern mit flexibler Ebenensteuerung und Legende (`Legend`).
-- **STAC-Suche & Filter (`SearchPanel` & `StacRequest`):** Räumliche und zeitliche Abfragen von Satelliten- und Geodaten über STAC-Schnittstellen.
-- **Zeitreihenanalyse (`TimeSeriesPanel`):** Visuelle Auswertung zeitlicher Verläufe für ausgewählte Regionen oder Messpunkte.
-- **KI-gestützter Chat-Assistent (`ChatPanel` & `ExampleQuestions`):** Interaktive Abfrage von Daten und Analysen über natürliche Sprache inklusive Beispiel-Prompts.
-- **Ergebnisübersicht (`ResultsPanel` & `CopyButton`):** Strukturierte Darstellung der Such- und Analyseergebnisse mit direkter Kopierfunktion.
+- Node.js and npm
 
-## Tech Stack
+## Run locally
 
-- **Framework:** React (Vite)
-- **Sprache:** JavaScript / JSX & TypeScript-Konfiguration
-- **Styling:** Modulares CSS (`tokens.css`, `base.css`, komponentenbezogene Stylesheets)
-- **Code-Qualität:** ESLint & Prettier
+From this directory:
 
-## Lokale Entwicklung
+```bash
+npm install
+npm run dev
+```
 
-1. **In das Frontend-Verzeichnis wechseln:**
-   ```bash
-   cd frontend/react-app
-   ```
+Open the URL printed by Vite (by default, http://localhost:5173).
 
-2. **Abhängigkeiten installieren:**
-   ```bash
-   npm install
-   ```
+## Checks
 
-3. **Entwicklungsserver starten:**
-   ```bash
-   npm run dev
-   ```
+```bash
+npm run lint
+npm run build
+npx prettier --check .
+```
 
-4. **Linting & Formatierung prüfen:**
-   ```bash
-   npm run lint
-   npx prettier --write .
-   ```
+To format files, run `npm run format -- <file paths>`.
