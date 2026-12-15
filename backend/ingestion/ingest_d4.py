@@ -96,7 +96,7 @@ def _load_item(start_date: str, end_date: str, row_count: int) -> None:
             "datetime": None,
             "start_datetime": f"{start_date}T00:00:00Z",
             "end_datetime": f"{end_date}T23:59:59Z",
-            "health:representation_type": ["timeSeries"],
+            "health:representation_type": ["textTable", "timeSeries"],
             "health:temporal_resolution": "P1D",
             "health:format": ["CSV", "GeoJSON"],
         },
