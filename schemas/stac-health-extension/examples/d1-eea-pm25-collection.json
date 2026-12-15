@@ -11,7 +11,7 @@
     "license": "CC-BY-4.0",
     "themes": [
         {
-            "scheme": "https://isotc211.org",
+            "scheme": "https://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#MD_TopicCategoryCode",
             "concepts": [
                 {
                     "id": "climatologyMeteorologyAtmosphere",
@@ -20,7 +20,7 @@
             ]
         },
         {
-            "scheme": "https://europa.eu",
+            "scheme": "https://www.eea.europa.eu/en/datahub/datahubitem-view/938bea70-07fc-47e9-8559-8a09f7f92494",
             "concepts": [
                 {
                     "id": "ac",
@@ -59,6 +59,20 @@
             ]
         }
     },
+    "assets": {
+        "data": {
+            "href": "/data/cogs/d1/eea_pm25_2023_cog.tif",
+            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "title": "EEA PM2.5 Jahresmittel 2023 (COG)",
+            "roles": ["data"]
+        },
+        "source_geotiff": {
+            "href": "https://www.eea.europa.eu/en/datahub/datahubitem-view/938bea70-07fc-47e9-8559-8a09f7f92494",
+            "type": "image/tiff; application=geotiff",
+            "title": "Originales EEA GeoTIFF 2023 (EPSG:3035)",
+            "roles": ["source"]
+        }
+    },
     "links": [
         {
             "rel": "root",
@@ -72,7 +86,7 @@
         },
         {
             "rel": "via",
-            "href": "https://europa.eu",
+            "href": "https://www.eea.europa.eu/en/datahub/datahubitem-view/938bea70-07fc-47e9-8559-8a09f7f92494",
             "title": "European Environment Agency (EEA) Datahub"
         },
         {
