@@ -76,7 +76,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install test tools
-        run: pip install pytest httpx stac-api-validator pystac-client
+        run: pip install pytest httpx stac-api-validator pystac-client pandas geopandas
 
       - name: Queryables and Collection Search tests
         env:
