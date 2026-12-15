@@ -78,6 +78,10 @@ services:
       - ../schemas/stac-health-extension/json-schema:/schemas/json-schema:ro
       - ../backend/pgstac/queryables.json:/config/queryables.json:ro
       - ../data/cogs:/data/cogs 
+      - ../data/raw/d4:/data/raw/d4:ro
+      - ../data/raw/d5:/data/raw/d5:ro
+      - ../data/raw/d6:/data/raw/d6
+      - ../data/public:/data/public
     restart: "no"
 
   agent:
@@ -91,6 +95,8 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://gpt.uni-muenster.de/v1}
       LLM_MODEL: ${LLM_MODEL:-DeepSeek-V4-Flash}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      ASSET_DATA_DIR: /data/public
+      ASSET_PUBLIC_URL: ${ASSET_PUBLIC_URL:-http://localhost:8000/assets}
       STAC_API_URL: ${STAC_API_URL:-http://stac-api:8080}
       TILER_PUBLIC_URL: ${TILER_PUBLIC_URL:-http://localhost:8082}
       GEOCODER_URL: ${GEOCODER_URL:-https://nominatim.openstreetmap.org}
@@ -100,6 +106,8 @@ services:
       AGENT_CORS_ORIGINS: ${AGENT_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:8080}
     ports:
       - "8000:8000"
+    volumes:
+      - ../data/public:/data/public:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/agent/health', timeout=3)"]
       interval: 10s
