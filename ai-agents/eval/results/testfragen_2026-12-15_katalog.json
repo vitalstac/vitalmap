@@ -5,8 +5,8 @@
     "question": "Welche Datensätze gibt es für den Kreis Steinfurt?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.0578356000041822,
-    "t_done": 4.805139100004453,
+    "t_first_event": 0.03840600000694394,
+    "t_done": 12.503014800007804,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -16,8 +16,8 @@
     "question": "Wo liegen Krankenhäuser in Münster?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.0054976999963400885,
-    "t_done": 4.487643300002674,
+    "t_first_event": 0.0075702999893110245,
+    "t_done": 4.555364899992128,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -27,8 +27,8 @@
     "question": "Zeig mir die Bevölkerungsverteilung in Bielefeld.",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.008367600006749853,
-    "t_done": 8.702491800009739,
+    "t_first_event": 0.002791500010062009,
+    "t_done": 5.442066700008581,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -38,8 +38,8 @@
     "question": "Welche Daten gibt es für das Jahr 2020?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.005413899998529814,
-    "t_done": 3.034599899998284,
+    "t_first_event": 0.006538999994518235,
+    "t_done": 3.1434149999986403,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -49,8 +49,8 @@
     "question": "Welche PM2.5-Daten gibt es für 2022?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.00688570000056643,
-    "t_done": 1.735824200004572,
+    "t_first_event": 0.007564699990325607,
+    "t_done": 2.140269099996658,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -60,8 +60,8 @@
     "question": "Welche Datensätze zur Luftqualität gibt es?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.007616800008690916,
-    "t_done": 2.615497000006144,
+    "t_first_event": 0.006058099999791011,
+    "t_done": 3.125323300002492,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -71,8 +71,8 @@
     "question": "Gibt es Daten zur hausärztlichen Versorgung?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.008326799987116829,
-    "t_done": 2.4201338999992004,
+    "t_first_event": 0.007612900008098222,
+    "t_done": 2.7966932999988785,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -82,8 +82,8 @@
     "question": "Zeig mir nur laufend aktualisierte Zeitreihen.",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.010758799995528534,
-    "t_done": 4.539157000006526,
+    "t_first_event": 0.007357100010267459,
+    "t_done": 9.66175949999888,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -93,8 +93,8 @@
     "question": "Welche Daten beschreiben die Hitzebelastung?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.007590399996843189,
-    "t_done": 3.5663456000038423,
+    "t_first_event": 0.00329359999159351,
+    "t_done": 2.5915926000016043,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -104,8 +104,8 @@
     "question": "Welche Datensätze zeigen PM2.5 in NRW für 2020–2023?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.004095299998880364,
-    "t_done": 4.213952599995537,
+    "t_first_event": 0.00330180001037661,
+    "t_done": 4.318600400001742,
     "grounding_removed": 0,
     "alternatives": []
   },
@@ -115,12 +115,11 @@
     "question": "Gibt es Daten zu Masernfällen in Bayern?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.010263399992254563,
-    "t_done": 11.13406369999575,
+    "t_first_event": 0.006186099999467842,
+    "t_done": 6.696981599990977,
     "grounding_removed": 0,
     "alternatives": [
-      "rki-covid19-incidence-districts",
-      "inkar-gp-density-districts"
+      "rki-covid19-incidence-districts"
     ]
   },
   {
@@ -129,11 +128,13 @@
     "question": "Zeig mir den Datensatz „Krebsregister NRW 2019“.",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.01042540000344161,
-    "t_done": 3.7635009000077844,
+    "t_first_event": 0.005561700003454462,
+    "t_done": 17.13095630001044,
     "grounding_removed": 0,
     "alternatives": [
-      "osm-hospitals-nrw"
+      "osm-hospitals-nrw",
+      "inkar-gp-density-districts",
+      "rki-covid19-incidence-districts"
     ]
   },
   {
@@ -142,8 +143,8 @@
     "question": "Wo finde ich Feinstaubwerte für Tokio?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.011192299993126653,
-    "t_done": 7.227179699999397,
+    "t_first_event": 0.0029609999910462648,
+    "t_done": 6.329938900002162,
     "grounding_removed": 0,
     "alternatives": [
       "eea-pm25-annual-mean"
@@ -155,12 +156,12 @@
     "question": "Gib mir den Download-Link zum RKI-Datensatz über Grippefälle.",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.012776300005498342,
-    "t_done": 4.377272099998663,
+    "t_first_event": 0.0028480000037234277,
+    "t_done": 3.1440872000093805,
     "grounding_removed": 0,
     "alternatives": [
       "rki-covid19-incidence-districts",
-      "dwd-hot-days-annual"
+      "osm-hospitals-nrw"
     ]
   },
   {
@@ -169,13 +170,11 @@
     "question": "Welche Daten gibt es zur Pollenbelastung im Jahr 2024?",
     "passed": true,
     "reasons": [],
-    "t_first_event": 0.010320700006559491,
-    "t_done": 5.454387400008272,
+    "t_first_event": 0.00469080000766553,
+    "t_done": 5.0090899000060745,
     "grounding_removed": 0,
     "alternatives": [
-      "eea-pm25-annual-mean",
-      "dwd-hot-days-annual",
-      "rki-covid19-incidence-districts"
+      "dwd-hot-days-annual"
     ]
   }
 ]
