@@ -7,6 +7,20 @@
     ],
     "title": "COVID-19-7-Tage_inzidenz je Landkreis, täglich",
     "description": "Täglich aktualisierte Zeitreihe der COVID-19-7-Tage-Inzidenz auf Kreisebene. Quelle: Robert Koch-Institut (GitHub, Zenodo), KBS: EPSG:4326.",
+    "keywords": [
+    "COVID-19",
+    "Corona",
+    "Inzidenz",
+    "7-Tage-Inzidenz",
+    "incidence",
+    "Infektionskrankheiten",
+    "Epidemiologie",
+    "Gesundheit",
+    "health",
+    "RKI",
+    "Landkreise"
+    ],
+    
     "license": "CC-BY-4.0",
     "themes": [
         {
