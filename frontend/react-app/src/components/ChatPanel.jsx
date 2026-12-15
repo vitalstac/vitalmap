@@ -27,7 +27,7 @@ function failureFor(err) {
   return { text: TEXT.unavailable, retryable: true };
 }
 
-export default function ChatPanel() {
+export default function ChatPanel({ context, onMapAction }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -69,7 +69,7 @@ export default function ChatPanel() {
     let failure = null;
     try {
       for await (const { event, data } of streamAgentChat(
-        { sessionId, message: text, lang: 'de' },
+        { sessionId, message: text, lang: 'de', context },
         controller.signal,
       )) {
         if (event === 'status') {
@@ -94,8 +94,10 @@ export default function ChatPanel() {
         } else if (event === 'error') {
           failure = { text: data.message, retryable: data.retryable };
           finished = true;
+        } else if (event === 'map_action') {
+          const message = onMapAction?.(data);
+          if (message) patch((x) => ({ ...x, status: message }));
         }
-        // stac_query and map_action are not handled by the UI yet.
       }
       if (!finished) failure = { text: TEXT.interrupted, retryable: true };
     } catch (err) {

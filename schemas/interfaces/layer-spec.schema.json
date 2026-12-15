@@ -4,7 +4,14 @@
   "title": "LayerSpecification",
   "description": "Layer-Spezifikation für add_layer (Quelle, Zeitschritte, Legende).",
   "type": "object",
-  "required": ["layer_id", "collection_id", "title", "representation_type", "source", "legend"],
+  "required": [
+    "layer_id",
+    "collection_id",
+    "title",
+    "representation_type",
+    "source",
+    "legend"
+  ],
   "additionalProperties": false,
   "properties": {
     "layer_id": {
@@ -42,6 +49,28 @@
         "join_column": {
           "type": ["string", "null"],
           "description": "Optional: Schlüsselspalte zur Verknüpfung von Zeitreihe und Geometrie (z. B. ags)."
+        },
+        "format": {
+          "type": ["string", "null"],
+          "enum": ["geojson", "flatgeobuf", null],
+          "description": "Format der Vektordaten."
+        },
+        "value_property": {
+          "type": ["string", "null"],
+          "description": "Feature-Eigenschaft für die thematische Einfärbung."
+        },
+        "time_column": {
+          "type": ["string", "null"],
+          "description": "CSV-Spalte mit den Zeitpunkten einer Zeitreihe."
+        },
+        "value_column": {
+          "type": ["string", "null"],
+          "description": "CSV-Spalte mit den Messwerten einer Zeitreihe."
+        },
+        "time_urls": {
+          "type": ["object", "null"],
+          "additionalProperties": { "type": "string", "format": "uri" },
+          "description": "Optionale Kachel-URLs je Zeitpunkt für zeitabhängige Raster."
         }
       }
     },

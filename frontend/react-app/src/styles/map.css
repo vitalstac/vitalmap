@@ -47,15 +47,77 @@
 .layers {
   top: 18px;
   right: 18px;
-  width: 230px;
+  width: 110px;
+}
+.layers[open] {
+  width: min(230px, calc(100vw - 36px));
+  max-height: min(65vh, 480px);
+  overflow-y: auto;
+}
+.layers-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 700;
+  list-style: none;
+}
+.layers-summary::-webkit-details-marker {
+  display: none;
+}
+.layers-summary::after {
+  content: '+';
+  color: var(--brand);
+  font-size: 18px;
+}
+.layers[open] .layers-summary::after {
+  content: '−';
+}
+.layers-content {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-top: 10px;
 }
 .layers h3,
 .legend h3 {
   font-size: 16px;
   font-weight: 700;
+}
+.agent-layer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.agent-layer .inline {
+  min-width: 0;
+}
+.layer-unavailable {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted);
+}
+.layer-unavailable .inline {
+  min-width: 0;
+}
+.layer-unavailable small {
+  flex: 0 0 auto;
+  font-size: 10px;
+}
+.layer-remove {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+.layer-remove:hover {
+  color: var(--text);
 }
 .opacity {
   display: flex;
@@ -94,6 +156,32 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  max-height: min(60vh, 500px);
+  overflow: auto;
+}
+.legend-entry + .legend-entry {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.legend-classes {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.legend-classes li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 2px;
 }
 .legend-bar {
   height: 12px;
@@ -120,9 +208,16 @@
   border-top: 1px solid var(--line);
   padding: 12px 18px 12px;
 }
+.series[data-collapsed='true'] {
+  padding-block: 6px;
+}
 .series-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
   text-align: left;
-  font-size: 14px;
+  font-size: 15px;
 }
 .series svg {
   display: block;

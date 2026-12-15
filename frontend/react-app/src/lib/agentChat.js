@@ -25,17 +25,21 @@ export function newSessionId() {
   return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-// The map is not wired to app state yet, so the context describes "no map
-// view": the world bbox is what the agent treats as "no area selected".
-export function buildContext() {
+export function buildContext({
+  bbox = [-180, -90, 180, 90],
+  zoom = 0,
+  layers = [],
+  datasets = [],
+  datetime = null,
+} = {}) {
   return {
-    bbox: [-180, -90, 180, 90],
-    zoom: 0,
-    layers: [],
-    datasets: [],
+    bbox,
+    zoom,
+    layers,
+    datasets,
     selected: [],
     filters: {},
-    datetime: null,
+    datetime,
   };
 }
 
