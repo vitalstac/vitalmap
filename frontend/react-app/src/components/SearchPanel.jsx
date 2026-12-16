@@ -1,28 +1,22 @@
-import { useState } from 'react';
 import StacRequest from './StacRequest.jsx';
-import { BBOX } from '../data/mock.js';
+import {
+  FORMAT_FACETS,
+  STATUS_LABELS,
+  TYPE_LABELS,
+  UPDATE_FACETS,
+  UPDATE_LABELS,
+} from '../lib/stacSearch.js';
 
-const INITIAL = {
-  q: ' ',
-  from: '2020-01-01',
-  to: '2023-12-31',
-  space: 'view',
-  status: { abgeschlossen: false, laufend: false },
-  type: { Raster: false, Vektor: false, Zeitreihe: false },
-  update: 'alle',
-  format: 'alle',
-};
-
-function buildRequest(s) {
-  const bbox = s.space === 'view' ? `&bbox=${BBOX}` : '';
-  return `platzhalter`;
-}
-
-export default function SearchPanel() {
-  const [s, setS] = useState(INITIAL);
-  const set = (patch) => setS((v) => ({ ...v, ...patch }));
+export default function SearchPanel({
+  form,
+  onFormChange,
+  onReset,
+  onSearch,
+  search,
+}) {
   const toggle = (group, key) =>
-    set({ [group]: { ...s[group], [key]: !s[group][key] } });
+    onFormChange({ [group]: { ...form[group], [key]: !form[group][key] } });
+  const loading = search.status === 'loading';
 
   return (
     <section className="panel" aria-labelledby="search-title">
@@ -30,13 +24,19 @@ export default function SearchPanel() {
         Klassische Suche (ohne KI)
       </h2>
 
-      <form className="search-form" onSubmit={(e) => e.preventDefault()}>
+      <form
+        className="search-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSearch();
+        }}
+      >
         <label className="field">
           Freitext
           <input
             type="search"
-            value={s.q}
-            onChange={(e) => set({ q: e.target.value })}
+            value={form.q}
+            onChange={(e) => onFormChange({ q: e.target.value })}
           />
         </label>
 
@@ -46,15 +46,15 @@ export default function SearchPanel() {
             <input
               type="date"
               aria-label="Von"
-              value={s.from}
-              onChange={(e) => set({ from: e.target.value })}
+              value={form.from}
+              onChange={(e) => onFormChange({ from: e.target.value })}
             />
             <span aria-hidden="true">–</span>
             <input
               type="date"
               aria-label="Bis"
-              value={s.to}
-              onChange={(e) => set({ to: e.target.value })}
+              value={form.to}
+              onChange={(e) => onFormChange({ to: e.target.value })}
             />
           </div>
         </div>
@@ -65,8 +65,8 @@ export default function SearchPanel() {
             <input
               type="radio"
               name="space"
-              checked={s.space === 'view'}
-              onChange={() => set({ space: 'view' })}
+              checked={form.space === 'view'}
+              onChange={() => onFormChange({ space: 'view' })}
             />
             aktueller Kartenausschnitt
           </label>
@@ -74,10 +74,14 @@ export default function SearchPanel() {
             <input
               type="radio"
               name="space"
-              checked={s.space === 'draw'}
-              onChange={() => set({ space: 'draw' })}
+              checked={form.space === 'all'}
+              onChange={() => onFormChange({ space: 'all' })}
             />
-            Rechteck auf der Karte zeichnen
+            ohne räumliche Einschränkung
+          </label>
+          <label className="inline muted">
+            <input type="radio" name="space" disabled />
+            Rechteck auf der Karte zeichnen (noch nicht verfügbar)
           </label>
         </fieldset>
 
@@ -87,27 +91,27 @@ export default function SearchPanel() {
           </legend>
           <div className="facet-row">
             Status:
-            {Object.keys(s.status).map((k) => (
-              <label key={k} className="inline">
+            {Object.keys(form.status).map((key) => (
+              <label key={key} className="inline">
                 <input
                   type="checkbox"
-                  checked={s.status[k]}
-                  onChange={() => toggle('status', k)}
+                  checked={form.status[key]}
+                  onChange={() => toggle('status', key)}
                 />{' '}
-                {k}
+                {STATUS_LABELS[key]}
               </label>
             ))}
           </div>
           <div className="facet-row">
             Repräsentation:
-            {Object.keys(s.type).map((k) => (
-              <label key={k} className="inline">
+            {Object.keys(form.type).map((key) => (
+              <label key={key} className="inline">
                 <input
                   type="checkbox"
-                  checked={s.type[k]}
-                  onChange={() => toggle('type', k)}
+                  checked={form.type[key]}
+                  onChange={() => toggle('type', key)}
                 />{' '}
-                {k}
+                {TYPE_LABELS[key]}
               </label>
             ))}
           </div>
@@ -115,48 +119,57 @@ export default function SearchPanel() {
             <label className="inline">
               Aktualisierung:
               <select
-                value={s.update}
-                onChange={(e) => set({ update: e.target.value })}
+                value={form.update}
+                onChange={(e) => onFormChange({ update: e.target.value })}
               >
-                <option>alle</option>
-                <option>jährlich</option>
-                <option>täglich</option>
+                <option value="all">alle</option>
+                {UPDATE_FACETS.map((key) => (
+                  <option key={key} value={key}>
+                    {UPDATE_LABELS[key]}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="inline">
               Format:
               <select
-                value={s.format}
-                onChange={(e) => set({ format: e.target.value })}
+                value={form.format}
+                onChange={(e) => onFormChange({ format: e.target.value })}
               >
-                <option>alle</option>
-                <option>COG</option>
-                <option>GeoJSON</option>
+                <option value="all">alle</option>
+                {FORMAT_FACETS.map((key) => (
+                  <option key={key} value={key}>
+                    {key}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
         </fieldset>
 
         <div className="search-actions">
-          <button type="submit" className="btn">
-            Suchen
+          <button type="submit" className="btn" disabled={loading}>
+            {loading ? 'Suche läuft …' : 'Suchen'}
           </button>
-          <button
-            type="button"
-            className="plain muted"
-            onClick={() => setS(INITIAL)}
-          >
+          <button type="button" className="plain muted" onClick={onReset}>
             Filter zurücksetzen
           </button>
         </div>
       </form>
 
-      <StacRequest
-        label="Ausgeführte Anfrage"
-        request={buildRequest(s)}
-        rawHref="#"
-        defaultOpen
-      />
+      {search.status === 'error' && (
+        <p className="search-error" role="alert">
+          {search.error}
+        </p>
+      )}
+      {search.request && (
+        <StacRequest
+          label="Ausgeführte Anfrage"
+          request={search.request}
+          rawHref={search.url}
+          defaultOpen
+        />
+      )}
     </section>
   );
 }

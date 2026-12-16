@@ -6,6 +6,7 @@ import MapView from './components/MapView.jsx';
 import TimeSeriesPanel from './components/TimeSeriesPanel.jsx';
 import ResultsPanel from './components/ResultsPanel.jsx';
 import { buildContext } from './lib/agentChat.js';
+import { useCollectionSearch } from './lib/useCollectionSearch.js';
 
 const TILER_URL = (
   import.meta.env.VITE_TILER_URL || 'http://localhost:8082'
@@ -111,6 +112,7 @@ export default function App() {
     bbox: [-180, -90, 180, 90],
     zoom: 0,
   });
+  const search = useCollectionSearch();
   const chatContext = useMemo(
     () =>
       buildContext({
@@ -135,6 +137,11 @@ export default function App() {
   const handleViewportChange = useCallback((nextViewport) => {
     setViewport(nextViewport);
   }, []);
+
+  const handleSearch = () => {
+    setResultsOpen(true);
+    search.run(viewport.bbox);
+  };
 
   const handleMapAction = useCallback((event) => {
     if (!event?.action || !event.params) return 'Ungültige Kartenaktion.';
@@ -189,7 +196,13 @@ export default function App() {
         {mode === 'assistant' ? (
           <ChatPanel context={chatContext} onMapAction={handleMapAction} />
         ) : (
-          <SearchPanel />
+          <SearchPanel
+            form={search.form}
+            onFormChange={search.updateForm}
+            onReset={search.resetForm}
+            onSearch={handleSearch}
+            search={search.state}
+          />
         )}
       </div>
 
@@ -215,6 +228,9 @@ export default function App() {
       <ResultsPanel
         open={resultsOpen}
         onToggle={() => setResultsOpen((v) => !v)}
+        search={search.state}
+        selectedId={search.selectedId}
+        onSelect={search.selectCollection}
       />
     </div>
   );

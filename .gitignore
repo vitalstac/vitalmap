@@ -20,3 +20,6 @@ Thumbs.db
 # Generated geodata ignored
 data/*
 !.data/.gitkeep
+
+# Codex temp
+.codex_tmp/
