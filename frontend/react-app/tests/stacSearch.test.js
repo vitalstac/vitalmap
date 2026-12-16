@@ -42,7 +42,6 @@ test('extractPaging resolves next/prev links', () => {
   );
 });
 
-
 test('facets combine into one CQL2 filter', () => {
   const filter = buildFilter(
     form({
