@@ -7,7 +7,6 @@ import TimeSeriesPanel from './components/TimeSeriesPanel.jsx';
 import ResultsPanel from './components/ResultsPanel.jsx';
 import { buildContext } from './lib/agentChat.js';
 
-
 const TILER_URL = (
   import.meta.env.VITE_TILER_URL || 'http://localhost:8082'
 ).replace(/\/$/, '');
