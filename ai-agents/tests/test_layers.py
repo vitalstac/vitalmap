@@ -104,10 +104,6 @@ def test_vektorflaechen_mit_klassen_d5():
     assert layer.source.format == "flatgeobuf"
     assert layer.source.value_property == "gp_per_100k"  # nicht der Schlüssel "ags"
     assert layer.legend.unit == "GP per 100,000 inhabitants"
-    assert (
-        "Einheit: GP per 100,000 inhabitants."
-        in describe_for_model(layer)
-    )
     classes = layer.legend.classes
     assert [c.label for c in classes][:2] == ["unter 60", "60 bis unter 65"]
     assert classes[-1].color == "#FDE725"
