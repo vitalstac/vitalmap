@@ -5,6 +5,8 @@ export const STAC_URL = (
   import.meta.env?.VITE_STAC_URL || 'http://localhost:8080/stac'
 ).replace(/\/$/, '');
 
+const PAGE_SIZE = 10;
+
 export const STATUS_LABELS = {
   completed: 'abgeschlossen',
   onGoing: 'laufend',
@@ -135,7 +137,7 @@ export function buildDatetime(from, to) {
 }
 
 export function buildSearchParams(form, bbox) {
-  const params = new URLSearchParams({ limit: '50' });
+  const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
 
   const q = form.q.trim();
   if (q) params.set('q', q);
@@ -160,13 +162,32 @@ export function buildSearchParams(form, bbox) {
   return params;
 }
 
-export async function searchCollections(form, bbox, { signal } = {}) {
-  const params = buildSearchParams(form, bbox);
-  const url = `${STAC_URL}/collections?${params}`;
-  const request = `GET ${new URL(url).pathname}?${decodeURIComponent(
-    params.toString().replace(/\+/g, '%20'),
-  )}`;
+export function extractPaging(links, baseUrl) {
+  const paging = { next: null, prev: null };
+  if (!Array.isArray(links)) return paging;
 
+  for (const link of links) {
+    if (!link || typeof link.href !== 'string') continue;
+    if (link.rel === 'next') {
+      paging.next = new URL(link.href, baseUrl).toString();
+    }
+    if (link.rel === 'prev' || link.rel === 'previous') {
+      paging.prev = new URL(link.href, baseUrl).toString();
+    }
+  }
+
+  return paging;
+}
+
+export function formatRequest(url) {
+  const parsed = new URL(url);
+  const query = parsed.search
+    ? decodeURIComponent(parsed.search.slice(1).replace(/\+/g, '%20'))
+    : '';
+  return `GET ${parsed.pathname}${query ? `?${query}` : ''}`;
+}
+
+export async function fetchCollections(url, { signal } = {}) {
   let response;
   try {
     response = await fetch(url, { signal });
@@ -180,12 +201,20 @@ export async function searchCollections(form, bbox, { signal } = {}) {
   if (!response.ok) {
     throw new Error(`Der Katalog antwortet mit HTTP ${response.status}.`);
   }
+
   const body = await response.json();
   return {
     collections: Array.isArray(body.collections) ? body.collections : [],
-    request,
+    request: formatRequest(url),
     url,
+    paging: extractPaging(body.links, url),
   };
+}
+
+export async function searchCollections(form, bbox, { signal } = {}) {
+  const params = buildSearchParams(form, bbox);
+  const url = `${STAC_URL}/collections?${params}`;
+  return fetchCollections(url, { signal });
 }
 
 function year(iso) {

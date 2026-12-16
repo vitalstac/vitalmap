@@ -130,7 +130,7 @@ function CollectionDetail({ collection, onBack }) {
   );
 }
 
-function ResultList({ collections, onSelect }) {
+function ResultList({ collections, paging, loading, onSelect, onPage }) {
   return (
     <>
       <p className="muted" role="status">
@@ -183,6 +183,26 @@ function ResultList({ collections, onSelect }) {
           );
         })}
       </ul>
+      {(paging?.prev || paging?.next) && (
+        <div className="results-pager">
+          <button
+            type="button"
+            className="btn small"
+            disabled={!paging?.prev || loading}
+            onClick={() => onPage(paging.prev)}
+          >
+            Vorherige
+          </button>
+          <button
+            type="button"
+            className="btn small"
+            disabled={!paging?.next || loading}
+            onClick={() => onPage(paging.next)}
+          >
+            Nächste
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -193,8 +213,10 @@ export default function ResultsPanel({
   search,
   selectedId,
   onSelect,
+  onPage,
 }) {
   const selected = search.collections.find((c) => c.id === selectedId);
+  const loading = search.status === 'loading';
 
   return (
     <aside className="results" data-collapsed={!open} aria-label="Ergebnisse">
@@ -238,7 +260,10 @@ export default function ResultsPanel({
             ) : (
               <ResultList
                 collections={search.collections}
+                paging={search.paging}
+                loading={loading}
                 onSelect={onSelect}
+                onPage={onPage}
               />
             ))}
         </div>

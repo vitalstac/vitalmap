@@ -176,3 +176,10 @@
   color: var(--signal);
   font-weight: 600;
 }
+
+.results-pager {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+

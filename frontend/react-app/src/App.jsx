@@ -231,6 +231,7 @@ export default function App() {
         search={search.state}
         selectedId={search.selectedId}
         onSelect={search.selectCollection}
+        onPage={search.goTo}
       />
     </div>
   );

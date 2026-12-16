@@ -4,6 +4,7 @@ import {
   buildDatetime,
   buildFilter,
   buildSearchParams,
+  extractPaging,
   collectionDetails,
   collectionSummary,
   INITIAL_FORM,
@@ -14,12 +15,33 @@ const form = (patch = {}) => ({ ...INITIAL_FORM, ...patch });
 test('an empty form sends no filter, datetime or text', () => {
   const params = buildSearchParams(form({ space: 'all' }), [1, 2, 3, 4]);
   assert.deepEqual([...params.keys()], ['limit']);
+  assert.equal(params.get('limit'), '10');
 });
 
 test('the map view becomes a clamped bbox parameter', () => {
   const params = buildSearchParams(form(), [-200, 40, 10.123456, 95]);
   assert.equal(params.get('bbox'), '-180,40,10.1235,90');
 });
+
+test('extractPaging resolves next/prev links', () => {
+  const baseUrl = 'http://localhost:8080/stac/collections?limit=10';
+  const paging = extractPaging(
+    [
+      { rel: 'next', href: '/stac/collections?limit=10&token=abc' },
+      { rel: 'prev', href: 'collections?limit=10&token=def' },
+    ],
+    baseUrl,
+  );
+  assert.equal(
+    paging.next,
+    'http://localhost:8080/stac/collections?limit=10&token=abc',
+  );
+  assert.equal(
+    paging.prev,
+    'http://localhost:8080/stac/collections?limit=10&token=def',
+  );
+});
+
 
 test('facets combine into one CQL2 filter', () => {
   const filter = buildFilter(
