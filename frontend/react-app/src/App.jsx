@@ -7,6 +7,102 @@ import TimeSeriesPanel from './components/TimeSeriesPanel.jsx';
 import ResultsPanel from './components/ResultsPanel.jsx';
 import { buildContext } from './lib/agentChat.js';
 
+
+const TILER_URL = (
+  import.meta.env.VITE_TILER_URL || 'http://localhost:8082'
+).replace(/\/$/, '');
+const PUBLIC_DATA_URL = (
+  import.meta.env.VITE_PUBLIC_DATA_URL || 'http://localhost:8080/data'
+).replace(/\/$/, '');
+
+const INITIAL_LAYERS = [
+  {
+    layer_id: 'preset-worldpop-deu',
+    collection_id: 'worldpop-deu-population',
+    title: 'Bevölkerung (WorldPop)',
+    representation_type: 'grid',
+    visible: false,
+    opacity: 0.8,
+    source: {
+      url: `${TILER_URL}/collections/worldpop-deu-population/items/worldpop-deu-2020/tiles/WebMercatorQuad/{z}/{x}/{y}.png?assets=data&rescale=0,500&colormap_name=viridis`,
+    },
+    legend: {
+      title: 'Bevölkerung · 2020',
+      unit: 'Einwohner pro 100 × 100 m',
+      //rescale:,
+      colormap: 'viridis',
+      source: 'WorldPop',
+    },
+  },
+  {
+    layer_id: 'preset-rki-covid19',
+    collection_id: 'rki-covid19-incidence-districts',
+    title: 'COVID-19-Inzidenz (RKI)',
+    representation_type: 'timeSeries',
+    selectedTime: '2022-03-01',
+    visible: false,
+    opacity: 0.8,
+    source: {
+      url: `${PUBLIC_DATA_URL}/tables/d4/incidence.csv`,
+      locations_url: `${PUBLIC_DATA_URL}/vectors/d4/districts.geojson`,
+      join_property: 'ags',
+      time_property: 'datum',
+      value_property: 'inzidenz',
+    },
+    legend: {
+      title: 'COVID-19-Inzidenz',
+      unit: '7-Tage-Inzidenz pro 100.000 Einw.',
+      //rescale:,
+      colormap: 'viridis',
+      source: 'Robert Koch-Institut (RKI)',
+    },
+  },
+  {
+    layer_id: 'preset-inkar-gp',
+    collection_id: 'inkar-gp-density-districts',
+    title: 'Hausärztedichte (INKAR)',
+    representation_type: 'vector',
+    visible: false,
+    opacity: 0.8,
+    source: {
+      url: `${PUBLIC_DATA_URL}/vectors/d5/inkar_gp_density.fgb`,
+      format: 'FlatGeobuf',
+      value_property: 'gp_per_100k',
+    },
+    legend: {
+      title: 'Hausärztedichte · 2022',
+      unit: 'Hausärzte je 100.000 Einwohner',
+      //rescale:,
+      colormap: 'viridis',
+      source: 'Deutschlandatlas / BKG VG250',
+    },
+  },
+  {
+    layer_id: 'preset-osm-hospitals',
+    collection_id: 'osm-hospitals-nrw',
+    title: 'Krankenhäuser (OSM, NRW)',
+    representation_type: 'vector',
+    visible: false,
+    opacity: 0.9,
+    source: {
+      url: `${PUBLIC_DATA_URL}/vectors/d6/hospitals.geojson`,
+      format: 'GeoJSON',
+    },
+    legend: {
+      title: 'Krankenhäuser (NRW)',
+      unit: 'Standorte (Punktgeometrien)',
+      classes: [
+        {
+          value: 'hospital',
+          name: 'Krankenhaus',
+          color_hint: '#d9534f',
+        },
+      ],
+      source: 'OpenStreetMap-Mitwirkende',
+    },
+  },
+];
+
 export default function App() {
   const [mode, setMode] = useState('assistant');
   const [resultsOpen, setResultsOpen] = useState(false);
