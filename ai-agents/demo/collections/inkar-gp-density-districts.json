@@ -50,7 +50,7 @@
       "roles": [
         "data"
       ],
-      "unit": "GP per 100,000 inhabitants",
+      "unit": "{GP}/10*5",
       "table:columns": [
         {
           "name": "ags",
