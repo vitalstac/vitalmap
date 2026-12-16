@@ -105,7 +105,7 @@ const INITIAL_LAYERS = [
 export default function App() {
   const [mode, setMode] = useState('assistant');
   const [resultsOpen, setResultsOpen] = useState(false);
-  const [agentLayers, setAgentLayers] = useState([]);
+  const [agentLayers, setAgentLayers] = useState(INITIAL_LAYERS);
   const [zoomRequest, setZoomRequest] = useState(null);
   const [viewport, setViewport] = useState({
     bbox: [-180, -90, 180, 90],
