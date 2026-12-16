@@ -81,9 +81,30 @@
   color: var(--brand);
 }
 .results[data-collapsed='true'] {
-  padding: 18px 0;
+  padding: 6px 0;
   align-items: center;
 }
 .results[data-collapsed='true'] .results-head {
+  flex-direction: column;
   justify-content: center;
+  gap: 8px;
+}
+.results[data-collapsed='true'] .results-title {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+@media (max-width: 1000px) {
+  .results[data-collapsed='true'] {
+    align-items: stretch;
+    padding: 8px 18px;
+  }
+  .results[data-collapsed='true'] .results-head {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .results[data-collapsed='true'] .results-title {
+    writing-mode: initial;
+    transform: none;
+  }
 }
