@@ -7,9 +7,11 @@ import TimeSeriesPanel from './components/TimeSeriesPanel.jsx';
 import ResultsPanel from './components/ResultsPanel.jsx';
 import { buildContext } from './lib/agentChat.js';
 
-
 const TILER_URL = (
   import.meta.env.VITE_TILER_URL || 'http://localhost:8082'
+).replace(/\/$/, '');
+const PUBLIC_DATA_URL = (
+  import.meta.env.VITE_PUBLIC_DATA_URL || 'http://localhost:8080/data'
 ).replace(/\/$/, '');
 
 const INITIAL_LAYERS = [
@@ -35,12 +37,16 @@ const INITIAL_LAYERS = [
     layer_id: 'preset-rki-covid19',
     collection_id: 'rki-covid19-incidence-districts',
     title: 'COVID-19-Inzidenz (RKI)',
-    representation_type: 'grid',
+    representation_type: 'timeSeries',
     selectedTime: '2022-03-01',
     visible: false,
     opacity: 0.8,
     source: {
-      url: `${TILER_URL}/collections/rki-covid19-incidence-districts/items/PLACEHOLDER-rki-covid19/tiles/WebMercatorQuad/{z}/{x}/{y}.png?assets=data&colormap_name=viridis`,
+      url: `${PUBLIC_DATA_URL}/tables/d4/incidence.csv`,
+      locations_url: `${PUBLIC_DATA_URL}/vectors/d4/districts.geojson`,
+      join_property: 'ags',
+      time_property: 'datum',
+      value_property: 'inzidenz',
     },
     legend: {
       title: 'COVID-19-Inzidenz',
@@ -54,11 +60,13 @@ const INITIAL_LAYERS = [
     layer_id: 'preset-inkar-gp',
     collection_id: 'inkar-gp-density-districts',
     title: 'Hausärztedichte (INKAR)',
-    representation_type: 'grid',
+    representation_type: 'vector',
     visible: false,
     opacity: 0.8,
     source: {
-      url: `${TILER_URL}/collections/inkar-gp-density-districts/items/PLACEHOLDER-inkar-gp-density/tiles/WebMercatorQuad/{z}/{x}/{y}.png?assets=data&colormap_name=viridis`,
+      url: `${PUBLIC_DATA_URL}/vectors/d5/inkar_gp_density.fgb`,
+      format: 'FlatGeobuf',
+      value_property: 'gp_per_100k',
     },
     legend: {
       title: 'Hausärztedichte · 2022',
@@ -72,11 +80,12 @@ const INITIAL_LAYERS = [
     layer_id: 'preset-osm-hospitals',
     collection_id: 'osm-hospitals-nrw',
     title: 'Krankenhäuser (OSM, NRW)',
-    representation_type: 'grid',
+    representation_type: 'vector',
     visible: false,
     opacity: 0.9,
     source: {
-      url: `${TILER_URL}/collections/osm-hospitals-nrw/items/PLACEHOLDER-osm-hospitals/tiles/WebMercatorQuad/{z}/{x}/{y}.png?assets=data`,
+      url: `${PUBLIC_DATA_URL}/vectors/d6/hospitals.geojson`,
+      format: 'GeoJSON',
     },
     legend: {
       title: 'Krankenhäuser (NRW)',
