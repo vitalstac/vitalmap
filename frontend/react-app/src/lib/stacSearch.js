@@ -41,6 +41,25 @@ export const TYPE_LABELS = {
   video: 'Video',
 };
 
+const LICENSE_LABELS = {
+  other: 'Andere',
+};
+
+const THEME_LABELS = {
+  Health: 'Gesundheit',
+  'Human health and safety': 'Gesundheit und Sicherheit',
+};
+
+function formatLicense(code) {
+  if (!code) return null;
+  return LICENSE_LABELS[code] ?? code;
+}
+
+function formatThemeLabel(value) {
+  if (!value) return null;
+  return THEME_LABELS[value] ?? value;
+}
+
 export const STATUS_FACETS = ['completed', 'onGoing'];
 export const TYPE_FACETS = ['grid', 'vector', 'timeSeries'];
 export const UPDATE_FACETS = ['annually', 'weekly', 'daily'];
@@ -341,7 +360,7 @@ export function collectionDetails(collection) {
     update ? `${label(UPDATE_LABELS, update)} (${update})` : null,
   );
   add('Format', list(collection['health:format']).join(', '));
-  add('Lizenz', collection.license);
+  add('Lizenz', formatLicense(collection.license));
 
   const seen = new Set();
   const links = (collection.links ?? [])
@@ -365,9 +384,12 @@ export function collectionDetails(collection) {
     title: collection.title || collection.id,
     description: collection.description || null,
     keywords: collection.keywords ?? [],
-    themes: (collection.themes ?? []).flatMap((theme) =>
-      (theme.concepts ?? []).map((concept) => concept.title || concept.id),
-    ),
+    themes: (collection.themes ?? [])
+      .flatMap((theme) =>
+        (theme.concepts ?? []).map((concept) => concept.title || concept.id),
+      )
+      .map((label) => formatThemeLabel(label))
+      .filter(Boolean),
     rows,
     providers: (collection.providers ?? []).map((provider) => ({
       name: provider.name,
