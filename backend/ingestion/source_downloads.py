@@ -23,9 +23,11 @@ VG250_SOURCE_URL = os.environ.get(
     "https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_1231/"
     "2022/vg250_12-31.utm32s.shape.ebenen.zip",
 )
-REFRESH_SOURCE_DATA = os.environ.get(
-    "INGEST_REFRESH_SOURCE_DATA", ""
-).lower() in {"1", "true", "yes"}
+REFRESH_SOURCE_DATA = os.environ.get("INGEST_REFRESH_SOURCE_DATA", "").lower() in {
+    "1",
+    "true",
+    "yes",
+}
 
 
 def ensure_downloaded(url: str, destination: Path, label: str) -> None:
@@ -58,8 +60,7 @@ def ensure_downloaded(url: str, destination: Path, label: str) -> None:
             raise RuntimeError(f"Downloaded {label} is empty.")
         os.replace(temporary_path, destination)
         print(
-            f"Downloaded {label}: {destination} "
-            f"({destination.stat().st_size} bytes)",
+            f"Downloaded {label}: {destination} ({destination.stat().st_size} bytes)",
             flush=True,
         )
     finally:

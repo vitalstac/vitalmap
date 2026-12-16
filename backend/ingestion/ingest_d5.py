@@ -114,9 +114,9 @@ def _read_values(path: Path | None = None) -> pd.DataFrame:
         )
         table.columns = ["Regionalschlüssel", "Kreisname", VALUE_COLUMN]
         table["Regionalschlüssel"] = (
-            table["Regionalschlüssel"].fillna("").str.cat(
-                table["Kreisname"].fillna(""), sep=" "
-            )
+            table["Regionalschlüssel"]
+            .fillna("")
+            .str.cat(table["Kreisname"].fillna(""), sep=" ")
         )
         table = table.drop(columns="Kreisname")
         log.info("Read D5 Excel workbook sheet %s.", D5_EXCEL_SHEET)

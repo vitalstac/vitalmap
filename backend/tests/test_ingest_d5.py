@@ -222,9 +222,12 @@ def test_join_summary_contains_unmatched_and_v_harzt_statistics(tmp_path, monkey
 
 def test_run_ingest_logs_summary_fields(tmp_path, monkeypatch, capsys):
     source = tmp_path / "Deutschlandatlas_KRS1222.csv"
-    source.touch()
     monkeypatch.setattr(ingest_d5, "SOURCE_PATH", source)
     monkeypatch.setattr(ingest_d5, "OUTPUT_PATH", tmp_path / "out.fgb")
+    downloads = []
+    monkeypatch.setattr(
+        ingest_d5, "ensure_downloaded", lambda *args: downloads.append(args)
+    )
     summary = ingest_d5.D5IngestSummary(
         joined_districts=2,
         unmatched_geometry=["01003"],
@@ -251,3 +254,7 @@ def test_run_ingest_logs_summary_fields(tmp_path, monkeypatch, capsys):
     assert str(ingest_d5.OUTPUT_PATH) in output
     assert ingest_d5.ITEM_ID in output
     assert loaded_items == [(2, 60.0, 90.0)]
+    assert downloads == [
+        (ingest_d5.D5_SOURCE_URL, source, "D5 Deutschlandatlas workbook"),
+        (ingest_d5.VG250_SOURCE_URL, ingest_d5.VG250_PATH, "BKG VG250 2022 archive"),
+    ]
