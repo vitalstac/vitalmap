@@ -289,18 +289,26 @@ export default function MapView({
               'line-width': 1.5,
             },
           });
-          map.addLayer({
-            id: ids.point,
-            type: 'circle',
-            source: ids.source,
-            paint: {
-              'circle-color': color,
-              'circle-opacity': opacity,
-              'circle-radius': 5,
-              'circle-stroke-color': '#fff',
-              'circle-stroke-width': 1,
-            },
-          });
+          if (
+            data.features.some(
+              (feature) =>
+                feature.geometry?.type === 'Point' ||
+                feature.geometry?.type === 'MultiPoint',
+            )
+          ) {
+            map.addLayer({
+              id: ids.point,
+              type: 'circle',
+              source: ids.source,
+              paint: {
+                'circle-color': color,
+                'circle-opacity': opacity,
+                'circle-radius': 5,
+                'circle-stroke-color': '#fff',
+                'circle-stroke-width': 1,
+              },
+            });
+          }
         } catch (error) {
           if (!cancelled) {
             removeAgentLayer(map, ids);

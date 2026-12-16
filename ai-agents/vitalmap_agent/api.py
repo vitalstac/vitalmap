@@ -22,6 +22,7 @@ from typing import Any, Literal
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from vitalmap_agent.agent import WORLD_BBOX, OpenAIBackend, VitalMapAgent
@@ -84,6 +85,14 @@ def create_app(agent: VitalMapAgent | None = None) -> FastAPI:
         allow_origins=[o.strip() for o in origins.split(",") if o.strip()],
         allow_methods=["POST", "GET"],
         allow_headers=["*"],
+    )
+    app.mount(
+        "/assets",
+        StaticFiles(
+            directory=os.getenv("ASSET_DATA_DIR", "/data/public"),
+            check_dir=False,
+        ),
+        name="assets",
     )
 
     @app.get("/api/agent/health")

@@ -20,10 +20,11 @@ registers queryables, and imports the available datasets.
 7. If D6 is valid, downloads the current NRW OSM PBF (cached for seven days),
    extracts hospital points, and loads its STAC Item. If refresh fails, an
    existing cached extract is used.
-8. Loads the queryables.
+8. Loads the queryables and prints an ingestion summary for D3–D6.
 
-The job continues when one configured source is unavailable. It reports an
-error if none of the configured data sources could be ingested; unrelated
+An unavailable or unusable dataset is skipped with its reason in the logs;
+other datasets and the queryables are still processed. The job reports an
+error if every configured source fails or a Collection is invalid. Unexpected
 processing and database errors still fail the job.
 
 ## Data storage
@@ -37,6 +38,17 @@ GeoJSON is written under `data/public/vectors/d6/`.
 The original RKI/BKG files and manually downloaded Deutschlandatlas CSV
 (`data/raw/d5/Deutschlandatlas_KRS1222.csv`) are mounted read-only from
 `data/raw/d4/` and `data/raw/d5/`.
+
+The optional D4 and D5 imports require these files under `data/raw/`:
+
+- D4 (RKI): `data/raw/d4/rki_covid_incidence_2020_2023.csv` and
+  `data/raw/d4/vg250_2022.zip`.
+- D5 (Deutschlandatlas): `data/raw/d5/Deutschlandatlas_KRS1222.csv` and
+  `data/raw/d4/vg250_2022.zip`.
+
+If any required file is missing, or its dataset cannot be processed, that
+dataset is skipped with a log message; it does not prevent the other datasets
+or queryables from being loaded.
 
 Vector and CSV assets that the browser reads directly belong under
 `data/public/`. Compose mounts that directory read-write into ingestion at

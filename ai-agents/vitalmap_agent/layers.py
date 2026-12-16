@@ -458,7 +458,18 @@ def _vector_source(
             "Die Vektordaten liegen in einem Format vor, das die Karte nicht direkt "
             "lesen kann (unterstützt: GeoJSON, FlatGeobuf). Nutzen Sie den Download."
         )
-    return VectorSource(url=asset["href"], format=media, value_property=value_property)
+    return VectorSource(
+        url=_public_asset_url(asset["href"]),
+        format=media,
+        value_property=value_property,
+    )
+
+
+def _public_asset_url(href: str) -> str:
+    public_base = os.getenv("ASSET_PUBLIC_URL", "").rstrip("/")
+    if public_base and href.startswith("/data/public/"):
+        return f"{public_base}/{href.removeprefix('/data/public/')}"
+    return href
 
 
 def _timeseries_source(
@@ -479,8 +490,8 @@ def _timeseries_source(
     time_column = _pick_column(columns, TIME_COLUMNS)
     value_column = _pick_value_column(columns, {key, time_column} - {None})
     return TimeSeriesSource(
-        data_url=data["href"],
-        locations_url=locations[1]["href"],
+        data_url=_public_asset_url(data["href"]),
+        locations_url=_public_asset_url(locations[1]["href"]),
         join_key=key,
         time_column=time_column,
         value_column=value_column,

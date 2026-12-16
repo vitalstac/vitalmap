@@ -69,6 +69,15 @@
             ]
         }
     },
+    "assets": {
+        "data": {
+            "href": "/data/public/vectors/d5/inkar_gp_density.fgb",
+            "type": "application/vnd.flatgeobuf",
+            "title": "Hausärzte je 100.000 Einwohner, Kreise (2022)",
+            "unit": "GP per 100,000 inhabitants",
+            "roles": ["data"]
+        }
+    },
     "links": [
         {
             "rel": "root",

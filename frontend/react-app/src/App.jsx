@@ -11,7 +11,7 @@ const TILER_URL = (
   import.meta.env.VITE_TILER_URL || 'http://localhost:8082'
 ).replace(/\/$/, '');
 const PUBLIC_DATA_URL = (
-  import.meta.env.VITE_PUBLIC_DATA_URL || 'http://localhost:8080/data'
+  import.meta.env.VITE_PUBLIC_DATA_URL || 'http://localhost:8000/assets'
 ).replace(/\/$/, '');
 
 const INITIAL_LAYERS = [
@@ -44,9 +44,9 @@ const INITIAL_LAYERS = [
     source: {
       url: `${PUBLIC_DATA_URL}/tables/d4/incidence.csv`,
       locations_url: `${PUBLIC_DATA_URL}/vectors/d4/districts.geojson`,
-      join_property: 'ags',
-      time_property: 'datum',
-      value_property: 'inzidenz',
+      join_column: 'ags',
+      time_column: 'datum',
+      value_column: 'inzidenz',
     },
     legend: {
       title: 'COVID-19-Inzidenz',
@@ -65,7 +65,7 @@ const INITIAL_LAYERS = [
     opacity: 0.8,
     source: {
       url: `${PUBLIC_DATA_URL}/vectors/d5/inkar_gp_density.fgb`,
-      format: 'FlatGeobuf',
+      format: 'flatgeobuf',
       value_property: 'gp_per_100k',
     },
     legend: {

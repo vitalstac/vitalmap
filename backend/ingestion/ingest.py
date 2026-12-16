@@ -6,10 +6,17 @@ import subprocess
 import sys
 
 import httpx
-from ingest_d3 import run_d3_ingest
-from ingest_d4 import run_d4_ingest
-from ingest_d5 import run_d5_ingest
-from ingest_d6 import run_d6_ingest
+
+if __package__:
+    from .ingest_d3 import run_d3_ingest
+    from .ingest_d4 import run_d4_ingest
+    from .ingest_d5 import run_d5_ingest
+    from .ingest_d6 import run_d6_ingest
+else:
+    from ingest_d3 import run_d3_ingest
+    from ingest_d4 import run_d4_ingest
+    from ingest_d5 import run_d5_ingest
+    from ingest_d6 import run_d6_ingest
 
 DATA_DIR = os.environ.get("INGEST_DATA_DIR", "/data/collections")
 PATTERN = os.environ.get("INGEST_PATTERN", "d[0-9]-*.json")
@@ -33,6 +40,26 @@ def validate(path, *options):
     if rc not in (0, 1):
         raise SystemExit(f"stac-validator could not be run (exit code {rc})")
     return rc == 0
+
+
+def _run_source(name, fn, summaries, required_files=()):
+    try:
+        for path in required_files:
+            if not os.path.isfile(path):
+                raise FileNotFoundError(f"Required input file not found: {path}")
+        fn()
+    except (FileNotFoundError, httpx.HTTPError, RuntimeError) as error:
+        reason = str(error) or error.__class__.__name__
+        if isinstance(error, FileNotFoundError) and error.filename:
+            missing_path = str(error.filename)
+            if missing_path not in reason:
+                reason = f"{reason}: {missing_path}"
+        print(f"Skipping {name}: {reason}", flush=True)
+        summaries[name] = f"skipped: {reason}"
+        return False
+
+    summaries[name] = "ingested"
+    return True
 
 
 def main():
@@ -60,14 +87,6 @@ def main():
         if run(["pypgstac", "load", "collections", f, "--method", "upsert"]) != 0:
             return 1
 
-    source_results = []
-    if any(os.path.basename(f) == "d3-dwd-hot-days-collection.json" for f in valid):
-        try:
-            source_results.append(run_d3_ingest() is not False)
-        except httpx.HTTPError as error:
-            print(f"Skipping D3: source download failed: {error}", flush=True)
-            source_results.append(False)
-
     skip_d4_d6 = os.environ.get("INGEST_SKIP_D4_D6", "").lower() in {
         "1",
         "true",
@@ -75,26 +94,50 @@ def main():
     }
     if skip_d4_d6:
         print("Skipping D4-D6 source ingestion (INGEST_SKIP_D4_D6).", flush=True)
-    else:
-        if any(os.path.basename(f) == "d4-rki-covid19-collection.json" for f in valid):
-            source_results.append(run_d4_ingest())
 
-        if any(
-            os.path.basename(f) == "d5-inkar-gp-density-collection.json" for f in valid
-        ):
-            source_results.append(run_d5_ingest())
-
-        if any(
-            os.path.basename(f) == "d6-osm-hospitals-collection.json" for f in valid
-        ):
-            try:
-                source_results.append(run_d6_ingest())
-            except httpx.HTTPError as error:
-                print(f"Skipping D6: source download failed: {error}", flush=True)
-                source_results.append(False)
+    source_files = {
+        "D3": ("d3-dwd-hot-days-collection.json", run_d3_ingest, ()),
+        "D4": (
+            "d4-rki-covid19-collection.json",
+            run_d4_ingest,
+            (
+                "/data/raw/d4/rki_covid_incidence_2020_2023.csv",
+                "/data/raw/d4/vg250_2022.zip",
+            ),
+        ),
+        "D5": (
+            "d5-inkar-gp-density-collection.json",
+            run_d5_ingest,
+            (
+                "/data/raw/d5/Deutschlandatlas_KRS1222.csv",
+                "/data/raw/d4/vg250_2022.zip",
+            ),
+        ),
+        "D6": ("d6-osm-hospitals-collection.json", run_d6_ingest, ()),
+    }
+    valid_files = {os.path.basename(path) for path in valid}
+    invalid_files = {os.path.basename(path) for path in invalid}
+    source_results = []
+    source_summaries = {}
+    for name, (collection_file, importer, required_files) in source_files.items():
+        if collection_file in invalid_files:
+            source_summaries[name] = "skipped: Collection is invalid"
+        elif collection_file not in valid_files:
+            source_summaries[name] = "skipped: Collection is not configured"
+        elif skip_d4_d6 and name in {"D4", "D5", "D6"}:
+            source_summaries[name] = "skipped: INGEST_SKIP_D4_D6 is enabled"
+        else:
+            source_results.append(
+                _run_source(name, importer, source_summaries, required_files)
+            )
 
     # 4. queryables
-    if run(["pypgstac", "load_queryables", QUERYABLES]) != 0:
+    queryables_result = run(["pypgstac", "load_queryables", QUERYABLES])
+
+    for name in source_files:
+        print(f"{name}: {source_summaries[name]}", flush=True)
+
+    if queryables_result != 0:
         return 1
 
     if source_results and not any(source_results):
