@@ -1,5 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { INITIAL_FORM, fetchCollections, searchCollections } from './stacSearch.js';
+import {
+  INITIAL_FORM,
+  fetchCollections,
+  searchCollections,
+} from './stacSearch.js';
 
 const IDLE = {
   status: 'idle',
@@ -48,7 +52,7 @@ export function useCollectionSearch() {
       }
     },
     [form],
-
+  );
 
   const goTo = useCallback(async (href) => {
     if (!href) return;
@@ -60,7 +64,9 @@ export function useCollectionSearch() {
     setSelectedId(null);
     setState((current) => ({ ...current, status: 'loading', error: '' }));
     try {
-      const result = await fetchCollections(href, { signal: controller.signal });
+      const result = await fetchCollections(href, {
+        signal: controller.signal,
+      });
       setState({ status: 'done', error: '', ...result });
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -74,7 +80,6 @@ export function useCollectionSearch() {
       });
     }
   }, []);
-  );
 
   return {
     form,
