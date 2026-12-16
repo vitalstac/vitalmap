@@ -7,10 +7,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-BKG_LAYER = (
-    "/vsizip//data/raw/d4/vg250_2022.zip/"
+VG250_PATH = Path("/data/raw/d4/vg250_2022.zip")
+VG250_LAYER = (
     "vg250_12-31.utm32s.shape.ebenen/vg250_ebenen_1231/VG250_KRS.shp"
 )
+BKG_LAYER = f"/vsizip/{VG250_PATH}/{VG250_LAYER}"
 
 
 def export_districts(output_path: Path) -> list[dict]:

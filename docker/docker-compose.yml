@@ -74,14 +74,16 @@ services:
       PGHOST: database
       PGPORT: 5432
       INGEST_SKIP_D4_D6: "${INGEST_SKIP_D4_D6:-false}"
+      D4_SOURCE_URL: "${D4_SOURCE_URL:-https://zenodo.org/records/25225609/files/COVID-19-Faelle_7-Tage-Inzidenz_Landkreise.csv}"
+      D5_SOURCE_URL: "${D5_SOURCE_URL:-https://deutschlandatlas.bund.de/fileadmin/Downloaddateien/Open_Data/Deutschlandatlas_Daten.xlsx}"
+      VG250_SOURCE_URL: "${VG250_SOURCE_URL:-https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_1231/2022/vg250_12-31.utm32s.shape.ebenen.zip}"
+      INGEST_REFRESH_SOURCE_DATA: "${INGEST_REFRESH_SOURCE_DATA:-false}"
     volumes:
       - ../schemas/stac-health-extension/examples:/data/collections:ro
       - ../schemas/stac-health-extension/json-schema:/schemas/json-schema:ro
       - ../backend/pgstac/queryables.json:/config/queryables.json:ro
       - ../data/cogs:/data/cogs 
-      - ../data/raw/d4:/data/raw/d4:ro
-      - ../data/raw/d5:/data/raw/d5:ro
-      - ../data/raw/d6:/data/raw/d6
+      - rawdata:/data/raw
       - ../data/public:/data/public
     restart: "no"
 
@@ -117,3 +119,4 @@ services:
 
 volumes:
   pgdata:
+  rawdata:

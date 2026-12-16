@@ -30,6 +30,40 @@ def test_read_values_uses_exact_indicator_and_normalizes_ags(tmp_path):
     ]
 
 
+def test_read_values_reads_harzt_indicator_from_official_workbook(
+    tmp_path, monkeypatch
+):
+    source = tmp_path / "Deutschlandatlas_Daten.xlsx"
+    source.touch()
+    header = pd.DataFrame(
+        [
+            [None] * 12,
+            [None] * 12,
+            [None] * 12,
+            ["KRS1222", "Kreisname", *([None] * 9), "Indikatorkürzel: v_harzt"],
+        ]
+    )
+    rows = pd.DataFrame(
+        [["1001000", "Flensburg, Stadt", "65,1"], ["1002000", "Kiel", "67,2"]]
+    )
+    calls = []
+
+    def read_excel(_path, **kwargs):
+        calls.append(kwargs)
+        return header if kwargs.get("nrows") == 4 else rows
+
+    monkeypatch.setattr(ingest_d5.pd, "read_excel", read_excel)
+
+    values = ingest_d5._read_values(source)
+
+    assert values.to_dict("records") == [
+        {"ags": "01001", "name": "Flensburg, Stadt", "gp_per_100k": 65.1},
+        {"ags": "01002", "name": "Kiel", "gp_per_100k": 67.2},
+    ]
+    assert all(call["sheet_name"] == "Deutschlandatlas_KRS1222" for call in calls)
+    assert calls[1]["usecols"] == [0, 1, 11]
+
+
 def test_regionalschluessel_is_padded_to_eight_before_extracting_ags():
     assert ingest_d5._split_area_key("1001000 Flensburg") == (
         "01001",

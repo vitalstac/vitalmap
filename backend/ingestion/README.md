@@ -12,11 +12,14 @@ registers queryables, and imports the available datasets.
 4. If D3 is valid, reuses existing local COGs and downloads missing DWD annual
    grids for 1951–2025. Unavailable years are skipped; available grids are
    loaded as STAC Items.
-5. If D4 is valid, normalizes the local RKI CSV, adds BKG district geometries,
+5. If D4 is valid, downloads the RKI CSV and BKG district archive when absent,
+   normalizes the RKI data, adds district geometries,
    and loads one time-series Item.
-6. If D5 is valid, reads the Deutschlandatlas district CSV for Gebietsstand
-   31.12.2022, joins its Hausärzte-per-100,000 indicator to BKG VG250
-   districts (GF=4), writes simplified FlatGeobuf, and loads one vector Item.
+6. If D5 is valid, downloads the Deutschlandatlas workbook and BKG district
+   archive when absent, reads the `Deutschlandatlas_KRS1222` sheet for
+   Gebietsstand 31.12.2022, joins its Hausärzte-per-100,000 indicator to BKG
+   VG250 districts (GF=4), writes simplified FlatGeobuf, and loads one vector
+   Item.
 7. If D6 is valid, downloads the current NRW OSM PBF (cached for seven days),
    extracts hospital points, and loads its STAC Item. If refresh fails, an
    existing cached extract is used.
@@ -33,22 +36,16 @@ Generated COGs are stored on the host under `data/cogs/d3/` and are excluded
 from Git. Compose mounts `data/cogs/` into the ingestion container at
 `/data/cogs` and mounts `data/` read-only into the tiler at `/data`. The STAC
 Item assets refer to paths such as `/data/cogs/d3/dwd_hot_days_2025_cog.tif`.
-The D6 source extract is cached under `data/raw/d6/`; its browser-facing
-GeoJSON is written under `data/public/vectors/d6/`.
-The original RKI/BKG files and manually downloaded Deutschlandatlas CSV
-(`data/raw/d5/Deutschlandatlas_KRS1222.csv`) are mounted read-only from
-`data/raw/d4/` and `data/raw/d5/`.
+Ingest source files are downloaded into the Docker named volume `rawdata` at
+`/data/raw`; customers do not need to download or mount the D4/D5 source files.
+Downloads are cached across container restarts. Set
+`INGEST_REFRESH_SOURCE_DATA=true` in the Compose `.env` to download them again
+on the next Ingest run. The D6 source extract is cached in the same volume; its
+browser-facing GeoJSON is written under `data/public/vectors/d6/`.
 
-The optional D4 and D5 imports require these files under `data/raw/`:
-
-- D4 (RKI): `data/raw/d4/rki_covid_incidence_2020_2023.csv` and
-  `data/raw/d4/vg250_2022.zip`.
-- D5 (Deutschlandatlas): `data/raw/d5/Deutschlandatlas_KRS1222.csv` and
-  `data/raw/d4/vg250_2022.zip`.
-
-If any required file is missing, or its dataset cannot be processed, that
-dataset is skipped with a log message; it does not prevent the other datasets
-or queryables from being loaded.
+If a source cannot be downloaded or processed, that dataset is skipped with a
+log message; it does not prevent the other datasets or queryables from being
+loaded.
 
 Vector and CSV assets that the browser reads directly belong under
 `data/public/`. Compose mounts that directory read-write into ingestion at
@@ -109,12 +106,11 @@ D4 writes its browser assets to `data/public/tables/d4/incidence.csv` and
 `data/public/vectors/d5/inkar_gp_density.fgb`.
 
 D5 source: Deutschlandatlas (Destatis/BMWSB), indicator v_harzt, data basis:
-Bundesärztekammer, 2022; geometries © BKG (VG250). Get the KRS1222 CSV from
-Deutschlandatlas interaktiv's “Daten zum Deutschlandatlas” download. The
-importer prints its header and first five rows once, then reports row/drop
-counts. It fails if `v_harzt` is missing or any district value is `-9999`.
-Geometry license: dl-de/by-2-0. Attribute license: license not yet confirmed
-(TODO: verify with Deutschlandatlas).
+Bundesärztekammer, 2022; geometries © BKG (VG250). The importer reads the
+`Deutschlandatlas_KRS1222` sheet from the official workbook and reports
+row/drop counts. It fails if `v_harzt` is missing or any district value is
+`-9999`. Geometry license: dl-de/by-2-0. Verify the applicable usage terms for
+the Deutschlandatlas attributes before public or commercial redistribution.
 
 ## Requirements and configuration
 

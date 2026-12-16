@@ -100,18 +100,12 @@ def main():
         "D4": (
             "d4-rki-covid19-collection.json",
             run_d4_ingest,
-            (
-                "/data/raw/d4/rki_covid_incidence_2020_2023.csv",
-                "/data/raw/d4/vg250_2022.zip",
-            ),
+            (),
         ),
         "D5": (
             "d5-inkar-gp-density-collection.json",
             run_d5_ingest,
-            (
-                "/data/raw/d5/Deutschlandatlas_KRS1222.csv",
-                "/data/raw/d4/vg250_2022.zip",
-            ),
+            (),
         ),
         "D6": ("d6-osm-hospitals-collection.json", run_d6_ingest, ()),
     }
