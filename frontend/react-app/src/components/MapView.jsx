@@ -3,7 +3,9 @@ import {
   AttributionControl,
   Map as MapLibreMap,
   NavigationControl,
+  setWorkerUrl,
 } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { loadAgentLayerData } from '../lib/agentLayerData.js';
 import LayerPanel from './LayerPanel.jsx';
 import Legend from './Legend.jsx';
@@ -15,6 +17,13 @@ const HOT_DAYS_SOURCE = 'hot-days';
 const HOT_DAYS_LAYER = 'hot-days-layer';
 const VIRIDIS = ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'];
 const CIVIDIS = ['#00204c', '#414d6b', '#7c7b78', '#bcae6c', '#fee838'];
+
+function bringSearchOutlineToFront(map) {
+  const fillId = 'search-outline-fill';
+  const lineId = 'search-outline-line';
+  if (map.getLayer(fillId)) map.moveLayer(fillId);
+  if (map.getLayer(lineId)) map.moveLayer(lineId);
+}
 
 function layerIds(layerId) {
   const suffix = layerId.replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -92,6 +101,7 @@ export default function MapView({
   onAgentLayerToggle,
   onAgentLayerRemove,
   zoomRequest,
+  searchOutlineBbox,
 }) {
   const mapContainer = useRef(null);
   const mapRef = useRef(null);
@@ -103,6 +113,7 @@ export default function MapView({
   const [layerError, setLayerError] = useState('');
 
   useEffect(() => {
+    setWorkerUrl(maplibreWorkerUrl);
     const map = new MapLibreMap({
       container: mapContainer.current,
       center: [7.6, 51.96],
@@ -132,6 +143,11 @@ export default function MapView({
     });
 
     mapRef.current = map;
+
+    if (import.meta.env.DEV) {
+      window.__vitalmap = window.__vitalmap || {};
+      window.__vitalmap.map = map;
+    }
     map.addControl(new NavigationControl({ showCompass: false }), 'top-left');
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     function reportViewport() {
@@ -194,6 +210,7 @@ export default function MapView({
       source: HOT_DAYS_SOURCE,
       paint: { 'raster-opacity': opacityRef.current },
     });
+    bringSearchOutlineToFront(map);
 
     return () => {
       if (map.getLayer(HOT_DAYS_LAYER)) map.removeLayer(HOT_DAYS_LAYER);
@@ -226,6 +243,68 @@ export default function MapView({
     const map = mapRef.current;
     if (!map || !mapLoaded) return undefined;
 
+    const sourceId = 'search-outline-source';
+    const fillId = 'search-outline-fill';
+    const lineId = 'search-outline-line';
+
+    const remove = () => {
+      if (map.getLayer(fillId)) map.removeLayer(fillId);
+      if (map.getLayer(lineId)) map.removeLayer(lineId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+    };
+
+    remove();
+    if (!searchOutlineBbox) return remove;
+
+    const [west, south, east, north] = searchOutlineBbox;
+    const feature = {
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [west, south],
+            [east, south],
+            [east, north],
+            [west, north],
+            [west, south],
+          ],
+        ],
+      },
+    };
+
+    map.addSource(sourceId, {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [feature] },
+    });
+    map.addLayer({
+      id: fillId,
+      type: 'fill',
+      source: sourceId,
+      paint: {
+        'fill-color': '#f97316',
+        'fill-opacity': 0.06,
+      },
+    });
+    map.addLayer({
+      id: lineId,
+      type: 'line',
+      source: sourceId,
+      paint: {
+        'line-color': '#f97316',
+        'line-opacity': 0.9,
+        'line-width': 2,
+      },
+    });
+
+    return remove;
+  }, [mapLoaded, searchOutlineBbox]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return undefined;
+
     let cancelled = false;
     const installed = [];
     async function addLayers() {
@@ -250,6 +329,7 @@ export default function MapView({
                 'raster-opacity': layer.opacity ?? 0.8,
               },
             });
+            bringSearchOutlineToFront(map);
             continue;
           }
 
@@ -309,6 +389,8 @@ export default function MapView({
               },
             });
           }
+
+          bringSearchOutlineToFront(map);
         } catch (error) {
           if (!cancelled) {
             removeAgentLayer(map, ids);
