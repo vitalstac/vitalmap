@@ -2,7 +2,7 @@ export default function ResultsPanel({ open, onToggle }) {
   return (
     <aside className="results" data-collapsed={!open} aria-label="Ergebnisse">
       <div className="results-head">
-        {open && <h2 className="panel-title">Ergebnisse</h2>}
+        <h2 className="panel-title results-title">Ergebnisse</h2>
         <button
           className="plain collapse"
           aria-expanded={open}
