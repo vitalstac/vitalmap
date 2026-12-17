@@ -123,7 +123,15 @@ wie „Welche Datensätze zeigen PM2.5?“ sind Suchfragen, keine Kartenwünsche
 Nutze dann die ID aus einem Suchergebnis und bestätige kurz, was angezeigt \
 wird. Meldet show_on_map „Nicht angezeigt“, sage das und nenne den Datensatz \
 trotzdem als Suchergebnis. Biete die Karte nicht von dir aus an.
-10. Antworte knapp, sachlich und in der Sprache der Frage."""
+10. Will die Person die Karte auf einen Ort ausrichten („zeig mir Krefeld“, \
+„zoom auf Münster“) oder etwas „in <Ort>“ auf der Karte sehen, löse den Ort mit \
+geocode auf und rufe danach zoom_to mit dessen BBox auf; geht es um einen \
+Datensatz, rufe zusätzlich show_on_map auf.
+11. Bestätige eine Kartenaktion nur, wenn ein Tool sie in diesem Gespräch \
+ausgeführt hat (zoom_to meldet „Ausgeführt“, show_on_map eine angezeigte \
+Ebene). Ebenen entfernen, das Jahr wechseln, Filter auf der Karte setzen und \
+Details öffnen kannst du noch nicht: Sage das ehrlich, statt es zu behaupten.
+12. Antworte knapp, sachlich und in der Sprache der Frage."""
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -208,6 +216,29 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "zoom_to",
+            "description": (
+                "Richtet die Karte auf ein Gebiet aus. Übergib eine BBox "
+                "[West, Süd, Ost, Nord] aus einem geocode-Ergebnis oder aus der "
+                "Ausdehnung eines Datensatzes."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "bbox": {
+                        "type": "array",
+                        "items": {"type": "number"},
+                        "minItems": 4,
+                        "maxItems": 4,
+                    }
+                },
+                "required": ["bbox"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_collection",
             "description": "Alle Metadaten eines Datensatzes anhand seiner ID.",
             "parameters": {
@@ -226,6 +257,7 @@ STATUS = {
         "get_collection": "Lese die Metadaten …",
         "geocode": "Suche den Ort …",
         "show_on_map": "Bereite die Karte vor …",
+        "zoom_to": "Richte die Karte aus …",
         "get_queryables": "Lese die Filtermöglichkeiten …",
         "answer": "Werte die Treffer aus …",
     },
@@ -235,6 +267,7 @@ STATUS = {
         "get_collection": "Reading the metadata …",
         "geocode": "Looking up the place …",
         "show_on_map": "Preparing the map …",
+        "zoom_to": "Moving the map …",
         "get_queryables": "Reading the filter options …",
         "answer": "Reviewing the results …",
     },
@@ -376,6 +409,19 @@ def check_answer(
 # ---------------------------------------------------------------------------
 # Graph
 # ---------------------------------------------------------------------------
+
+
+def valid_bbox(value: Any) -> list[float] | None:
+    """Prüft eine BBox [West, Süd, Ost, Nord]; ``None``, wenn sie ungültig ist."""
+    if not isinstance(value, list | tuple) or len(value) != 4:
+        return None
+    try:
+        west, south, east, north = (float(v) for v in value)
+    except (TypeError, ValueError):
+        return None
+    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+        return None
+    return [west, south, east, north]
 
 
 def _merge(left: dict[str, str], right: dict[str, str]) -> dict[str, str]:
@@ -542,6 +588,26 @@ class VitalMapAgent:
                             "tool_call_id": call["id"],
                             "content": result.to_tool_content(),
                         }
+                    )
+                    continue
+                if name == "zoom_to":
+                    bbox = valid_bbox(args.get("bbox"))
+                    if bbox is None:
+                        content = (
+                            "Nicht ausgeführt: Die BBox muss [West, Süd, Ost, Nord] "
+                            "mit gültigen Koordinaten sein. Behaupte nicht, die "
+                            "Karte sei ausgerichtet."
+                        )
+                    else:
+                        writer(
+                            {
+                                "event": "map_action",
+                                "data": {"action": "zoom_to", "params": {"bbox": bbox}},
+                            }
+                        )
+                        content = f"Ausgeführt: Karte auf {bbox} ausgerichtet."
+                    results.append(
+                        {"role": "tool", "tool_call_id": call["id"], "content": content}
                     )
                     continue
                 if name == "get_queryables":

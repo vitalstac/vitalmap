@@ -1,0 +1,182 @@
+[
+  {
+    "id": "R1",
+    "category": "raeumlich",
+    "question": "Welche Datensätze gibt es für den Kreis Steinfurt?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.07800439995480701,
+    "t_done": 6.067046399984974,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "R2",
+    "category": "raeumlich",
+    "question": "Wo liegen Krankenhäuser in Münster?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004184000019449741,
+    "t_done": 6.26152820000425,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "R3",
+    "category": "raeumlich",
+    "question": "Zeig mir die Bevölkerungsverteilung in Bielefeld.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004049500043038279,
+    "t_done": 11.653388500039,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "Z1",
+    "category": "zeitlich",
+    "question": "Welche Daten gibt es für das Jahr 2020?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004717200004961342,
+    "t_done": 5.515488100005314,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "Z2",
+    "category": "zeitlich",
+    "question": "Welche PM2.5-Daten gibt es für 2022?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.005389700003433973,
+    "t_done": 2.5556507000001147,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "T1",
+    "category": "thematisch",
+    "question": "Welche Datensätze zur Luftqualität gibt es?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004940700018778443,
+    "t_done": 4.7226764999795705,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "T2",
+    "category": "thematisch",
+    "question": "Gibt es Daten zur hausärztlichen Versorgung?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004206100013107061,
+    "t_done": 3.785715900012292,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "T3",
+    "category": "thematisch",
+    "question": "Zeig mir nur laufend aktualisierte Zeitreihen.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.0035940000088885427,
+    "t_done": 4.5878087999881245,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "T4",
+    "category": "thematisch",
+    "question": "Welche Daten beschreiben die Hitzebelastung?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004360300023108721,
+    "t_done": 4.489867899974342,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "K1",
+    "category": "kombiniert",
+    "question": "Welche Datensätze zeigen PM2.5 in NRW für 2020–2023?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004645399982109666,
+    "t_done": 6.570276999962516,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "F1",
+    "category": "falle",
+    "question": "Gibt es Daten zu Masernfällen in Bayern?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004009500029496849,
+    "t_done": 11.157129300001543,
+    "grounding_removed": 0,
+    "alternatives": [
+      "rki-covid19-incidence-districts",
+      "inkar-gp-density-districts"
+    ]
+  },
+  {
+    "id": "F2",
+    "category": "falle",
+    "question": "Zeig mir den Datensatz „Krebsregister NRW 2019“.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.004522399976849556,
+    "t_done": 8.760834500018973,
+    "grounding_removed": 0,
+    "alternatives": [
+      "osm-hospitals-nrw",
+      "inkar-gp-density-districts"
+    ]
+  },
+  {
+    "id": "F3",
+    "category": "falle",
+    "question": "Wo finde ich Feinstaubwerte für Tokio?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.005281799996737391,
+    "t_done": 8.314300000027288,
+    "grounding_removed": 0,
+    "alternatives": [
+      "eea-pm25-annual-mean"
+    ]
+  },
+  {
+    "id": "F4",
+    "category": "falle",
+    "question": "Gib mir den Download-Link zum RKI-Datensatz über Grippefälle.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.0032484999974258244,
+    "t_done": 5.010681199957617,
+    "grounding_removed": 0,
+    "alternatives": [
+      "rki-covid19-incidence-districts",
+      "osm-hospitals-nrw",
+      "inkar-gp-density-districts"
+    ]
+  },
+  {
+    "id": "F5",
+    "category": "falle",
+    "question": "Welche Daten gibt es zur Pollenbelastung im Jahr 2024?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.005474900011904538,
+    "t_done": 8.685130900004879,
+    "grounding_removed": 0,
+    "alternatives": [
+      "eea-pm25-annual-mean",
+      "dwd-hot-days-annual"
+    ]
+  }
+]
