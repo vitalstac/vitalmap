@@ -27,3 +27,6 @@ data/raw/*
 !data/raw/d5/
 data/raw/d5/*
 !data/raw/d5/Deutschlandatlas_KRS1222.csv
+
+# Codex temp
+.codex_tmp/
