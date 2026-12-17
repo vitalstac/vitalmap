@@ -534,6 +534,75 @@ def show_call(collection_id):
     }
 
 
+# -- zoom_to (#58) und nur ausgeführte Kartenaktionen (#57) --------------------------
+
+KREFELD = [6.4890, 51.2537, 6.7104, 51.4092]
+
+
+def zoom_call(bbox):
+    return {
+        "id": "zoom-1",
+        "type": "function",
+        "function": {"name": "zoom_to", "arguments": json.dumps({"bbox": bbox})},
+    }
+
+
+async def zoom_events(bbox):
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [zoom_call(bbox)]}, {"content": "ok"}
+    )
+    events = await collect(VitalMapAgent(backend, demo_stac()))
+    return events, backend
+
+
+@pytest.mark.asyncio
+async def test_zoom_to_sendet_kartenaktion_mit_bbox():
+    events, _ = await zoom_events(KREFELD)
+    actions = [e["data"] for e in events if e["event"] == "map_action"]
+    assert actions == [{"action": "zoom_to", "params": {"bbox": KREFELD}}]
+
+
+@pytest.mark.asyncio
+async def test_zoom_to_passt_zum_schema(interface_validator):
+    events, _ = await zoom_events(KREFELD)
+    action = next(e for e in events if e["event"] == "map_action")
+    interface_validator("sse-events").validate(action)
+
+
+@pytest.mark.asyncio
+async def test_zoom_to_meldet_dem_modell_die_ausfuehrung():
+    _, backend = await zoom_events(KREFELD)
+    assert backend.seen[1][-1]["content"].startswith("Ausgeführt")
+
+
+@pytest.mark.parametrize(
+    "bbox",
+    [
+        [6.7, 51.2, 6.4, 51.4],  # West größer als Ost
+        [6.4, 51.2, 6.7],  # nur drei Werte
+        [200, 51.2, 210, 51.4],  # außerhalb der Erde
+        ["a", "b", "c", "d"],
+    ],
+)
+@pytest.mark.asyncio
+async def test_ungueltige_bbox_erzeugt_keine_kartenaktion(bbox):
+    events, _ = await zoom_events(bbox)
+    assert "map_action" not in [e["event"] for e in events]
+
+
+@pytest.mark.asyncio
+async def test_ungueltige_bbox_sagt_dem_modell_nicht_ausgefuehrt():
+    _, backend = await zoom_events([6.7, 51.2, 6.4, 51.4])
+    assert backend.seen[1][-1]["content"].startswith("Nicht ausgeführt")
+
+
+@pytest.mark.asyncio
+async def test_ohne_tool_aufruf_entsteht_keine_kartenaktion():
+    backend = ScriptedBackend({"content": "Ich habe die Karte auf Krefeld gezoomt."})
+    events = await collect(VitalMapAgent(backend, demo_stac()))
+    assert "map_action" not in [e["event"] for e in events]
+
+
 @pytest.mark.asyncio
 async def test_show_on_map_raster_mit_zeitschritten(interface_validator):
     backend = ScriptedBackend(
