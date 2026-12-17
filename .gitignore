@@ -20,3 +20,10 @@ Thumbs.db
 # Generated geodata ignored
 data/*
 !.data/.gitkeep
+
+# ...except the small manually obtained D5 source CSV
+!data/raw/
+data/raw/*
+!data/raw/d5/
+data/raw/d5/*
+!data/raw/d5/Deutschlandatlas_KRS1222.csv
