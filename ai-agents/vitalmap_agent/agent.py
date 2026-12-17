@@ -43,6 +43,7 @@ from vitalmap_agent.layers import (
     add_layer_event,
     derive_layer_spec,
     describe_for_model,
+    find_asset,
     needs_items,
 )
 from vitalmap_agent.llm import LLMSettings
@@ -686,7 +687,10 @@ class VitalMapAgent:
             )
         writer({"event": "stac_query", "data": event})
         items: list[dict[str, Any]] = []
-        if needs_items(collection):
+        # Items laden bei Rastern mit Zeitschritten und immer dann, wenn die
+        # Daten-Datei nicht an der Collection hängt (z. B. RKI: CSV und
+        # Kreisgrenzen liegen als Assets im Item).
+        if needs_items(collection) or find_asset(collection, "data", []) is None:
             items, items_event = await self.stac.get_items(collection_id)
             writer({"event": "stac_query", "data": items_event})
         # Die Collection kam aus dem Katalog und gilt damit als Beleg (Grounding).
