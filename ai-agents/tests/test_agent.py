@@ -5,6 +5,7 @@ Demo-Katalog aus ``demo/stac_demo.py``, angesprochen über ASGI im Prozess.
 """
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -619,6 +620,61 @@ async def test_show_on_map_raster_mit_zeitschritten(interface_validator):
     assert [t[:4] for t in spec["timesteps"]] == ["2020", "2021", "2022", "2023"]
     assert "4 Zeitschritte" in backend.seen[1][-1]["content"]
     assert events[-1]["data"]["grounding"]["citations"] == ["eea-pm25-annual-mean"]
+
+
+class ItemAssetsStac:
+    """Wie der echte Katalog bei RKI: Die Daten-Assets hängen am Item."""
+
+    def __init__(self):
+        path = Path(__file__).parent.parent / "demo/collections"
+        collection = json.loads(
+            (path / "rki-covid19-incidence-districts.json").read_text(encoding="utf-8")
+        )
+        self.item = {
+            "type": "Feature",
+            "id": "rki-covid19-latest",
+            "collection": collection["id"],
+            "geometry": None,
+            "properties": {"datetime": "2023-12-31T00:00:00Z"},
+            "assets": collection.pop("assets"),
+        }
+        self.collection = collection
+
+    @staticmethod
+    def _event(url):
+        return {"method": "GET", "url": url, "body": None, "collections": []}
+
+    async def get_collection_raw(self, collection_id):
+        return self.collection, self._event(f"http://demo/collections/{collection_id}")
+
+    async def get_items(self, collection_id, limit=100):
+        url = f"http://demo/collections/{collection_id}/items"
+        return [self.item], self._event(url)
+
+
+async def show_with_item_assets():
+    backend = ScriptedBackend(
+        {
+            "content": None,
+            "tool_calls": [show_call("rki-covid19-incidence-districts")],
+        },
+        {"content": "ok"},
+    )
+    stac = ItemAssetsStac()
+    events = await collect(VitalMapAgent(backend, stac))
+    return [e["data"] for e in events if e["event"] == "map_action"], stac
+
+
+@pytest.mark.asyncio
+async def test_show_on_map_findet_daten_die_nur_am_item_haengen():
+    actions, _ = await show_with_item_assets()
+    assert [a["params"]["representation_type"] for a in actions] == ["timeSeries"]
+
+
+@pytest.mark.asyncio
+async def test_show_on_map_nutzt_die_datei_aus_dem_item():
+    actions, stac = await show_with_item_assets()
+    assert actions[0]["params"]["source"]["url"] == stac.item["assets"]["data"]["href"]
 
 
 @pytest.mark.asyncio
