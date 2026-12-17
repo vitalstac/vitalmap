@@ -113,6 +113,32 @@ export default function App() {
     zoom: 0,
   });
   const search = useCollectionSearch();
+  const selectedSearchBbox = useMemo(() => {
+    const collection = search.state.collections.find(
+      (c) => c.id === search.selectedId,
+    );
+    const bbox = collection?.extent?.spatial?.bbox?.[0];
+    if (!Array.isArray(bbox) || bbox.length < 4) return null;
+    const [west, south, east, north] = bbox.map((value) => Number(value));
+    if (![west, south, east, north].every(Number.isFinite)) return null;
+    return [west, south, east, north];
+  }, [search.selectedId, search.state.collections]);
+
+  const handleSelectSearchResult = useCallback(
+    (id) => {
+      search.selectCollection(id);
+      if (!id) return;
+
+      const collection = search.state.collections.find((c) => c.id === id);
+      const bbox = collection?.extent?.spatial?.bbox?.[0];
+      if (!Array.isArray(bbox) || bbox.length < 4) return;
+      const [west, south, east, north] = bbox.map((value) => Number(value));
+      if (![west, south, east, north].every(Number.isFinite)) return;
+
+      setZoomRequest({ bbox: [west, south, east, north], id: Date.now() });
+    },
+    [search],
+  );
   const chatContext = useMemo(
     () =>
       buildContext({
@@ -222,6 +248,7 @@ export default function App() {
           )
         }
         zoomRequest={zoomRequest}
+        searchOutlineBbox={selectedSearchBbox}
       />
       <TimeSeriesPanel />
 
@@ -230,7 +257,7 @@ export default function App() {
         onToggle={() => setResultsOpen((v) => !v)}
         search={search.state}
         selectedId={search.selectedId}
-        onSelect={search.selectCollection}
+        onSelect={handleSelectSearchResult}
         onPage={search.goTo}
       />
     </div>
