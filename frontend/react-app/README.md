@@ -35,6 +35,10 @@ available when their STAC items and data assets are ingested.
 The default TiTiler URL is `http://localhost:8082`. To use another URL, set
 `VITE_TILER_URL` in a local `.env.local` file.
 
+The agent serves browser-facing CSV and GeoJSON assets at
+`http://localhost:8000/assets`. Set `VITE_PUBLIC_DATA_URL` to use another
+asset server.
+
 ## Checks
 
 ```bash

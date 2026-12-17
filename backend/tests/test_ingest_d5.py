@@ -30,6 +30,40 @@ def test_read_values_uses_exact_indicator_and_normalizes_ags(tmp_path):
     ]
 
 
+def test_read_values_reads_harzt_indicator_from_official_workbook(
+    tmp_path, monkeypatch
+):
+    source = tmp_path / "Deutschlandatlas_Daten.xlsx"
+    source.touch()
+    header = pd.DataFrame(
+        [
+            [None] * 12,
+            [None] * 12,
+            [None] * 12,
+            ["KRS1222", "Kreisname", *([None] * 9), "Indikatorkürzel: v_harzt"],
+        ]
+    )
+    rows = pd.DataFrame(
+        [["1001000", "Flensburg, Stadt", "65,1"], ["1002000", "Kiel", "67,2"]]
+    )
+    calls = []
+
+    def read_excel(_path, **kwargs):
+        calls.append(kwargs)
+        return header if kwargs.get("nrows") == 4 else rows
+
+    monkeypatch.setattr(ingest_d5.pd, "read_excel", read_excel)
+
+    values = ingest_d5._read_values(source)
+
+    assert values.to_dict("records") == [
+        {"ags": "01001", "name": "Flensburg, Stadt", "gp_per_100k": 65.1},
+        {"ags": "01002", "name": "Kiel", "gp_per_100k": 67.2},
+    ]
+    assert all(call["sheet_name"] == "Deutschlandatlas_KRS1222" for call in calls)
+    assert calls[1]["usecols"] == [0, 1, 11]
+
+
 def test_regionalschluessel_is_padded_to_eight_before_extracting_ags():
     assert ingest_d5._split_area_key("1001000 Flensburg") == (
         "01001",
@@ -188,9 +222,12 @@ def test_join_summary_contains_unmatched_and_v_harzt_statistics(tmp_path, monkey
 
 def test_run_ingest_logs_summary_fields(tmp_path, monkeypatch, capsys):
     source = tmp_path / "Deutschlandatlas_KRS1222.csv"
-    source.touch()
     monkeypatch.setattr(ingest_d5, "SOURCE_PATH", source)
     monkeypatch.setattr(ingest_d5, "OUTPUT_PATH", tmp_path / "out.fgb")
+    downloads = []
+    monkeypatch.setattr(
+        ingest_d5, "ensure_downloaded", lambda *args: downloads.append(args)
+    )
     summary = ingest_d5.D5IngestSummary(
         joined_districts=2,
         unmatched_geometry=["01003"],
@@ -217,3 +254,7 @@ def test_run_ingest_logs_summary_fields(tmp_path, monkeypatch, capsys):
     assert str(ingest_d5.OUTPUT_PATH) in output
     assert ingest_d5.ITEM_ID in output
     assert loaded_items == [(2, 60.0, 90.0)]
+    assert downloads == [
+        (ingest_d5.D5_SOURCE_URL, source, "D5 Deutschlandatlas workbook"),
+        (ingest_d5.VG250_SOURCE_URL, ingest_d5.VG250_PATH, "BKG VG250 2022 archive"),
+    ]

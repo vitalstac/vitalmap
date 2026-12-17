@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir \
     "stac-validator==4.7.0" \
     httpx \
     pandas \
+    openpyxl \
     geopandas
 
 WORKDIR /app
