@@ -10,9 +10,11 @@ from datetime import date
 from pathlib import Path
 
 if __package__:
-    from .ingest_districts import export_districts
+    from .ingest_districts import VG250_PATH, export_districts
+    from .source_downloads import D4_SOURCE_URL, VG250_SOURCE_URL, ensure_downloaded
 else:
-    from ingest_districts import export_districts
+    from ingest_districts import VG250_PATH, export_districts
+    from source_downloads import D4_SOURCE_URL, VG250_SOURCE_URL, ensure_downloaded
 
 SOURCE_PATH = Path("/data/raw/d4/rki_covid_incidence_2020_2023.csv")
 CSV_PATH = Path("/data/public/tables/d4/incidence.csv")
@@ -132,9 +134,8 @@ def _load_item(start_date: str, end_date: str, row_count: int) -> None:
 
 
 def run_d4_ingest() -> bool:
-    if not SOURCE_PATH.is_file():
-        raise FileNotFoundError(f"RKI source CSV not found: {SOURCE_PATH}")
-
+    ensure_downloaded(D4_SOURCE_URL, SOURCE_PATH, "D4 RKI incidence CSV")
+    ensure_downloaded(VG250_SOURCE_URL, VG250_PATH, "BKG VG250 2022 archive")
     start_date, end_date, row_count = _normalize_csv(SOURCE_PATH, CSV_PATH)
     export_districts(DISTRICTS_PATH)
     _load_item(start_date, end_date, row_count)

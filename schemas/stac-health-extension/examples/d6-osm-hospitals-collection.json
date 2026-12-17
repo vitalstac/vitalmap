@@ -70,6 +70,14 @@
             ]
         }
     },
+    "assets": {
+        "data": {
+            "href": "/data/public/vectors/d6/hospitals.geojson",
+            "type": "application/geo+json",
+            "title": "OSM Krankenhausstandorte Nordrhein-Westfalen",
+            "roles": ["data"]
+        }
+    },
     "links": [
         {
             "rel": "root",

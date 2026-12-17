@@ -383,6 +383,26 @@ async def test_leere_frage_wird_abgelehnt():
     assert response.status_code == 422
 
 
+@pytest.mark.asyncio
+async def test_public_assets_are_served_from_configured_directory(
+    tmp_path, monkeypatch
+):
+    asset = tmp_path / "vectors" / "d6" / "hospitals.geojson"
+    asset.parent.mkdir(parents=True)
+    asset.write_text('{"type":"FeatureCollection","features":[]}', encoding="utf-8")
+    monkeypatch.setenv("ASSET_DATA_DIR", str(tmp_path))
+    app = create_app()
+    transport = httpx.ASGITransport(app=app)
+
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://agent.test"
+    ) as client:
+        response = await client.get("/assets/vectors/d6/hospitals.geojson")
+
+    assert response.status_code == 200
+    assert response.json() == {"type": "FeatureCollection", "features": []}
+
+
 # -- KW 49: Health-Filter und geocode -------------------------------------------------
 
 

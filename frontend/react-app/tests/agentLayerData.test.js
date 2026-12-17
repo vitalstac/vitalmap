@@ -81,3 +81,20 @@ test('reports when CSV keys do not match location features', async () => {
     /lassen sich nicht über ags verknüpfen/,
   );
 });
+
+test('loads FlatGeobuf using a spatial rectangle', async () => {
+  globalThis.fetch = async () => {
+    throw new Error('FlatGeobuf request reached fetch');
+  };
+
+  await assert.rejects(
+    loadAgentLayerData({
+      representation_type: 'vector',
+      source: {
+        url: 'https://data.test/districts.fgb',
+        format: 'flatgeobuf',
+      },
+    }),
+    /FlatGeobuf request reached fetch/,
+  );
+});

@@ -103,6 +103,7 @@ def test_vektorflaechen_mit_klassen_d5():
     assert isinstance(layer.source, VectorSource)
     assert layer.source.format == "flatgeobuf"
     assert layer.source.value_property == "gp_per_100k"  # nicht der Schlüssel "ags"
+    assert layer.legend.unit == "GP per 100,000 inhabitants"
     classes = layer.legend.classes
     assert [c.label for c in classes][:2] == ["unter 60", "60 bis unter 65"]
     assert classes[-1].color == "#FDE725"
@@ -116,6 +117,18 @@ def test_punkte_ohne_werte_sind_einfarbig_d6():
     assert layer.legend.color == "#0072B2"
     assert layer.legend.colormap is None
     assert layer.legend.source == "OpenStreetMap contributors"
+
+
+def test_vektordatenpfad_wird_browser_erreichbar(monkeypatch):
+    monkeypatch.setenv("ASSET_PUBLIC_URL", "http://localhost:8000/assets/")
+    collection = load("osm-hospitals-nrw")
+    collection["assets"]["data"]["href"] = "/data/public/vectors/d6/hospitals.geojson"
+
+    layer = derive_layer_spec(collection, None, SETTINGS)
+
+    assert layer.source.url == (
+        "http://localhost:8000/assets/vectors/d6/hospitals.geojson"
+    )
 
 
 def test_klassen_ohne_farbe_bekommen_viridis():
@@ -150,6 +163,24 @@ def test_zeitreihe_d4():
     )
     assert layer.legend.unit == "{cases}/10*5"
     assert "Diagramm" in describe_for_model(layer)
+
+
+def test_zeitreihenpfade_werden_browser_erreichbar(monkeypatch):
+    monkeypatch.setenv("ASSET_PUBLIC_URL", "http://localhost:8000/assets")
+    collection = load("rki-covid19-incidence-districts")
+    collection["assets"]["data"]["href"] = "/data/public/tables/d4/incidence.csv"
+    collection["assets"]["locations"]["href"] = (
+        "/data/public/vectors/d4/districts.geojson"
+    )
+
+    layer = derive_layer_spec(collection, None, SETTINGS)
+
+    assert layer.source.data_url == (
+        "http://localhost:8000/assets/tables/d4/incidence.csv"
+    )
+    assert layer.source.locations_url == (
+        "http://localhost:8000/assets/vectors/d4/districts.geojson"
+    )
 
 
 def test_zeitreihe_ohne_geometrien():

@@ -1,5 +1,7 @@
 import Papa from 'papaparse';
 
+const WORLD_RECT = { minX: -180, minY: -90, maxX: 180, maxY: 90 };
+
 async function fetchGeoJSON(url) {
   const response = await fetch(url);
   if (!response.ok) {
@@ -21,6 +23,7 @@ async function fetchVector(layer) {
     const features = [];
     for await (const feature of flatgeobufGeoJSON.deserialize(
       layer.source.url,
+      { rect: WORLD_RECT },
     )) {
       features.push(feature);
     }

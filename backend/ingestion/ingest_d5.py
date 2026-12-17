@@ -15,10 +15,16 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 
+if __package__:
+    from .ingest_districts import VG250_PATH
+    from .source_downloads import D5_SOURCE_URL, VG250_SOURCE_URL, ensure_downloaded
+else:
+    from ingest_districts import VG250_PATH
+    from source_downloads import D5_SOURCE_URL, VG250_SOURCE_URL, ensure_downloaded
+
 log = logging.getLogger("ingest_d5")
 
-SOURCE_PATH = Path("/data/raw/d5/Deutschlandatlas_KRS1222.csv")
-VG250_PATH = Path("/data/raw/d4/vg250_2022.zip")
+SOURCE_PATH = Path("/data/raw/d5/Deutschlandatlas_Daten.xlsx")
 OUTPUT_PATH = Path("/data/public/vectors/d5/inkar_gp_density.fgb")
 COLLECTION_ID = "inkar-gp-density-districts"
 ITEM_ID = "inkar-gp-density-latest"
@@ -31,6 +37,7 @@ SIMPLIFY_METERS = 250
 BBOX = [5.866, 47.27, 15.042, 55.058]
 TABLE_EXTENSION = "https://stac-extensions.github.io/table/v1.2.0/schema.json"
 VG250_ZIP_LAYER = "vg250_12-31.utm32s.shape.ebenen/vg250_ebenen_1231/VG250_KRS.shp"
+D5_EXCEL_SHEET = "Deutschlandatlas_KRS1222"
 _SAMPLE_PRINTED = False
 
 
@@ -78,17 +85,52 @@ def _read_values(path: Path | None = None) -> pd.DataFrame:
     global _SAMPLE_PRINTED
     path = path or SOURCE_PATH
     if not path.is_file():
-        raise FileNotFoundError(f"Deutschlandatlas source CSV not found: {path}")
-    table = None
-    for encoding in ("utf-8-sig", "cp1252", "latin-1"):
-        try:
-            table = pd.read_csv(path, sep=";", dtype="string", encoding=encoding)
-            log.info("Read D5 CSV with %s encoding.", encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-    if table is None:
-        raise RuntimeError(f"Could not decode D5 CSV: {path}")
+        raise FileNotFoundError(f"Deutschlandatlas source file not found: {path}")
+    if path.suffix.lower() == ".xlsx":
+        headers = pd.read_excel(
+            path,
+            sheet_name=D5_EXCEL_SHEET,
+            header=None,
+            nrows=4,
+            dtype="string",
+        )
+        indicator_columns = [
+            index
+            for index, value in enumerate(headers.iloc[3].tolist())
+            if VALUE_COLUMN in str(value)
+        ]
+        if len(indicator_columns) != 1:
+            raise RuntimeError(
+                f"Deutschlandatlas sheet {D5_EXCEL_SHEET!r} must contain exactly "
+                f"one {VALUE_COLUMN!r} indicator column."
+            )
+        table = pd.read_excel(
+            path,
+            sheet_name=D5_EXCEL_SHEET,
+            header=None,
+            skiprows=4,
+            usecols=[0, 1, indicator_columns[0]],
+            dtype="string",
+        )
+        table.columns = ["Regionalschlüssel", "Kreisname", VALUE_COLUMN]
+        table["Regionalschlüssel"] = (
+            table["Regionalschlüssel"]
+            .fillna("")
+            .str.cat(table["Kreisname"].fillna(""), sep=" ")
+        )
+        table = table.drop(columns="Kreisname")
+        log.info("Read D5 Excel workbook sheet %s.", D5_EXCEL_SHEET)
+    else:
+        table = None
+        for encoding in ("utf-8-sig", "cp1252", "latin-1"):
+            try:
+                table = pd.read_csv(path, sep=";", dtype="string", encoding=encoding)
+                log.info("Read D5 CSV with %s encoding.", encoding)
+                break
+            except UnicodeDecodeError:
+                continue
+        if table is None:
+            raise RuntimeError(f"Could not decode D5 CSV: {path}")
 
     if not _SAMPLE_PRINTED:
         print(f"D5 Deutschlandatlas CSV header: {table.columns.tolist()}", flush=True)
@@ -339,8 +381,8 @@ def _load_item(count: int, minimum: float, maximum: float) -> None:
 
 
 def run_d5_ingest() -> bool:
-    if not SOURCE_PATH.is_file():
-        raise FileNotFoundError(f"Deutschlandatlas source CSV not found: {SOURCE_PATH}")
+    ensure_downloaded(D5_SOURCE_URL, SOURCE_PATH, "D5 Deutschlandatlas workbook")
+    ensure_downloaded(VG250_SOURCE_URL, VG250_PATH, "BKG VG250 2022 archive")
     summary = _join_and_write()
     _load_item(summary.joined_districts, summary.minimum, summary.maximum)
     unmatched_geometry = (
