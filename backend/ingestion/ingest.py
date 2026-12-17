@@ -12,11 +12,13 @@ if __package__:
     from .ingest_d4 import run_d4_ingest
     from .ingest_d5 import run_d5_ingest
     from .ingest_d6 import run_d6_ingest
+    from .outlines import apply_outlines
 else:
     from ingest_d3 import run_d3_ingest
     from ingest_d4 import run_d4_ingest
     from ingest_d5 import run_d5_ingest
     from ingest_d6 import run_d6_ingest
+    from outlines import apply_outlines
 
 DATA_DIR = os.environ.get("INGEST_DATA_DIR", "/data/collections")
 PATTERN = os.environ.get("INGEST_PATTERN", "d[0-9]-*.json")
@@ -124,7 +126,11 @@ def main():
             source_results.append(
                 _run_source(name, importer, source_summaries, required_files)
             )
-
+    # Real boundary instead of bbox rectangles (cosmetic; must never fail the job)
+    try:
+        print(f"Outlines: applied to {apply_outlines()} items", flush=True)
+    except Exception as error:  # noqa: BLE001
+        print(f"Outlines: skipped: {error}", flush=True)
     # 4. queryables
     queryables_result = run(["pypgstac", "load_queryables", QUERYABLES])
 
