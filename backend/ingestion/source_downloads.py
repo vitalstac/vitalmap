@@ -8,6 +8,11 @@ from pathlib import Path
 
 import httpx
 
+D2_SOURCE_URL = os.environ.get(
+    "D2_SOURCE_URL",
+    "https://data.worldpop.org/GIS/Population/Global_2000_2020/2020/DEU/"
+    "deu_ppp_2020.tif",
+)
 D4_SOURCE_URL = os.environ.get(
     "D4_SOURCE_URL",
     "https://zenodo.org/records/25225609/files/"
