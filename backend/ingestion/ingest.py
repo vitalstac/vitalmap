@@ -8,12 +8,14 @@ import sys
 import httpx
 
 if __package__:
+    from .ingest_d2 import run_d2_ingest
     from .ingest_d3 import run_d3_ingest
     from .ingest_d4 import run_d4_ingest
     from .ingest_d5 import run_d5_ingest
     from .ingest_d6 import run_d6_ingest
     from .outlines import apply_outlines
 else:
+    from ingest_d2 import run_d2_ingest
     from ingest_d3 import run_d3_ingest
     from ingest_d4 import run_d4_ingest
     from ingest_d5 import run_d5_ingest
@@ -98,6 +100,7 @@ def main():
         print("Skipping D4-D6 source ingestion (INGEST_SKIP_D4_D6).", flush=True)
 
     source_files = {
+        "D2": ("d2-worldpop-deu-collection.json", run_d2_ingest, ()),
         "D3": ("d3-dwd-hot-days-collection.json", run_d3_ingest, ()),
         "D4": (
             "d4-rki-covid19-collection.json",
