@@ -1,144 +1,155 @@
-"""D2: WorldPop population count Germany 2020 -> COG -> STAC item -> pgSTAC."""
+"""Ingest job: validate -> migrate -> upsert -> queryables."""
 
-import json
+import glob
 import os
 import subprocess
-from pathlib import Path
+import sys
+
+import httpx
 
 if __package__:
-    from .source_downloads import (
-        D2_SOURCE_URL,
-        REFRESH_SOURCE_DATA,
-        ensure_downloaded,
-    )
+    from .ingest_d2 import run_d2_ingest
+    from .ingest_d3 import run_d3_ingest
+    from .ingest_d4 import run_d4_ingest
+    from .ingest_d5 import run_d5_ingest
+    from .ingest_d6 import run_d6_ingest
+    from .outlines import apply_outlines
 else:
-    from source_downloads import (
-        D2_SOURCE_URL,
-        REFRESH_SOURCE_DATA,
-        ensure_downloaded,
-    )
+    from ingest_d2 import run_d2_ingest
+    from ingest_d3 import run_d3_ingest
+    from ingest_d4 import run_d4_ingest
+    from ingest_d5 import run_d5_ingest
+    from ingest_d6 import run_d6_ingest
+    from outlines import apply_outlines
 
-OUT_DIR = Path("/data/cogs/d2")
-COLLECTION_ID = "worldpop-deu-population"  
-ITEM_ID = "worldpop-population-deu-2020"
+DATA_DIR = os.environ.get("INGEST_DATA_DIR", "/data/collections")
+PATTERN = os.environ.get("INGEST_PATTERN", "d[0-9]-*.json")
+SCHEMA = os.environ.get("HEALTH_SCHEMA", "/schemas/json-schema/schema.json")
+QUERYABLES = os.environ.get("QUERYABLES_FILE", "/config/queryables.json")
 
 
-def _run(cmd, **kwargs):
-    """Run a command; failures become RuntimeError so ingest.py skips D2 instead of crashing."""
+def run(cmd):
+    """Run a command, print it, and return its exit code."""
+    print("$", " ".join(cmd), flush=True)
+    return subprocess.run(cmd, check=False).returncode
+
+
+def validate(path, *options):
+    """Run stac-validator on one file.
+
+    Exit code 0 means valid, 1 means invalid. Any other exit code means the
+    command itself failed, which must not be mistaken for an invalid file.
+    """
+    rc = run(["stac-validator", "validate", path, *options])
+    if rc not in (0, 1):
+        raise SystemExit(f"stac-validator could not be run (exit code {rc})")
+    return rc == 0
+
+
+def _run_source(name, fn, summaries, required_files=()):
     try:
-        return subprocess.run(cmd, check=True, **kwargs)
-    except (subprocess.CalledProcessError, FileNotFoundError) as error:
-        raise RuntimeError(
-            f"D2: command failed: {' '.join(map(str, cmd))} ({error})"
-        ) from error
+        for path in required_files:
+            if not os.path.isfile(path):
+                raise FileNotFoundError(f"Required input file not found: {path}")
+        fn()
+    except (FileNotFoundError, httpx.HTTPError, RuntimeError) as error:
+        reason = str(error) or error.__class__.__name__
+        if isinstance(error, FileNotFoundError) and error.filename:
+            missing_path = str(error.filename)
+            if missing_path not in reason:
+                reason = f"{reason}: {missing_path}"
+        print(f"Skipping {name}: {reason}", flush=True)
+        summaries[name] = f"skipped: {reason}"
+        return False
+
+    summaries[name] = "ingested"
+    return True
 
 
-def get_bounds(tif_path: Path) -> list[float]:
-    """Read [west, south, east, north] from the file (it is already EPSG:4326)."""
-    out = _run(
-        ["gdalinfo", "-json", str(tif_path)],
-        capture_output=True,
-        text=True,
-    )
-    corners = json.loads(out.stdout)["cornerCoordinates"]
-    west, south = corners["lowerLeft"]
-    east, north = corners["upperRight"]
-    return [west, south, east, north]
+def main():
+    files = sorted(glob.glob(os.path.join(DATA_DIR, PATTERN)))
+    if not files:
+        print(f"No files matching {PATTERN} in {DATA_DIR}")
+        return 1
 
+    # 1. validate: core STAC object and the health extension schema (local file)
+    valid, invalid = [], []
+    for f in files:
+        core_ok = validate(f, "--core")
+        health_ok = validate(f, "--custom", SCHEMA)
+        (valid if core_ok and health_ok else invalid).append(f)
 
-def run_d2_ingest():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for f in invalid:
+        print(f"REJECTED (invalid): {f}")
 
-    raw_path = OUT_DIR / "deu_ppp_2020.tif"
-    cog_path = OUT_DIR / "deu_ppp_2020_cog.tif"
-    items_ndjson = Path("/tmp/d2_items.ndjson")
+    # 2. migrate: make sure the pgstac schema is installed in the right version
+    if run(["pypgstac", "migrate"]) != 0:
+        return 1
 
-    # 1. Download (cached; set INGEST_REFRESH_SOURCE_DATA=1 to force)
-    ensure_downloaded(D2_SOURCE_URL, raw_path, "WorldPop D2 population raster")
+    # 3. upsert: insert new collections, update existing ones
+    for f in valid:
+        if run(["pypgstac", "load", "collections", f, "--method", "upsert"]) != 0:
+            return 1
 
-    # 2. Convert to COG (already EPSG:4326, so no reprojection needed)
-    if cog_path.is_file() and cog_path.stat().st_size and not REFRESH_SOURCE_DATA:
-        print(f"Using cached D2 COG: {cog_path}", flush=True)
-    else:
-        tmp_cog = cog_path.with_name(cog_path.stem + ".part.tif")
-        _run(
-            [
-                "gdal_translate",
-                "-of",
-                "COG",
-                "-co",
-                "COMPRESS=DEFLATE",
-                "-co",
-                "PREDICTOR=3",
-                "-co",
-                "NUM_THREADS=ALL_CPUS",
-                str(raw_path),
-                str(tmp_cog),
-            ]
-        )
-        os.replace(tmp_cog, cog_path)
-
-    # 3. Create STAC Item
-    west, south, east, north = get_bounds(cog_path)
-    item = {
-        "type": "Feature",
-        "stac_version": "1.1.0",
-        "stac_extensions": ["https://vitalstac.github.io/health/v0.2.0/schema.json"],
-        "id": ITEM_ID,
-        "collection": COLLECTION_ID,
-        "geometry": {
-            "type": "Polygon",
-            "coordinates": [
-                [
-                    [west, south],
-                    [east, south],
-                    [east, north],
-                    [west, north],
-                    [west, south],
-                ]
-            ],
-        },
-        "bbox": [west, south, east, north],
-        "properties": {
-            "datetime": None,
-            "start_datetime": "2020-01-01T00:00:00Z",
-            "end_datetime": "2020-12-31T23:59:59Z",
-            "health:representation_type": ["grid"],
-            "health:spatial_resolution": 100,
-            "health:format": ["COG"],
-        },
-        "assets": {
-            "data": {
-                "href": str(cog_path),
-                "type": "image/tiff; application=geotiff; profile=cloud-optimized",
-                "title": "WorldPop Bevölkerungszahl Deutschland 2020 (COG)",
-                "roles": ["data"],
-            },
-            "source_tif": {
-                "href": D2_SOURCE_URL,
-                "type": "image/tiff; application=geotiff",
-                "title": "Originale WorldPop GeoTIFF 2020",
-                "roles": ["source"],
-            },
-        },
-        "links": [],
+    skip_d4_d6 = os.environ.get("INGEST_SKIP_D4_D6", "").lower() in {
+        "1",
+        "true",
+        "yes",
     }
+    if skip_d4_d6:
+        print("Skipping D4-D6 source ingestion (INGEST_SKIP_D4_D6).", flush=True)
 
-    with items_ndjson.open("w", encoding="utf-8") as out_f:
-        out_f.write(json.dumps(item) + "\n")
+    source_files = {
+        "D2": ("d2-worldpop-deu-collection.json", run_d2_ingest, ()),
+        "D3": ("d3-dwd-hot-days-collection.json", run_d3_ingest, ()),
+        "D4": (
+            "d4-rki-covid19-collection.json",
+            run_d4_ingest,
+            (),
+        ),
+        "D5": (
+            "d5-inkar-gp-density-collection.json",
+            run_d5_ingest,
+            (),
+        ),
+        "D6": ("d6-osm-hospitals-collection.json", run_d6_ingest, ()),
+    }
+    valid_files = {os.path.basename(path) for path in valid}
+    invalid_files = {os.path.basename(path) for path in invalid}
+    source_results = []
+    source_summaries = {}
+    for name, (collection_file, importer, required_files) in source_files.items():
+        if collection_file in invalid_files:
+            source_summaries[name] = "skipped: Collection is invalid"
+        elif collection_file not in valid_files:
+            source_summaries[name] = "skipped: Collection is not configured"
+        elif skip_d4_d6 and name in {"D4", "D5", "D6"}:
+            source_summaries[name] = "skipped: INGEST_SKIP_D4_D6 is enabled"
+        else:
+            source_results.append(
+                _run_source(name, importer, source_summaries, required_files)
+            )
+    # Real boundary instead of bbox rectangles (cosmetic; must never fail the job)
+    try:
+        print(f"Outlines: applied to {apply_outlines()} items", flush=True)
+    except Exception as error:  # noqa: BLE001
+        print(f"Outlines: skipped: {error}", flush=True)
+    # 4. queryables
+    queryables_result = run(["pypgstac", "load_queryables", QUERYABLES])
 
-    # 4. Load into pgSTAC
-    _run(
-        [
-            "pypgstac",
-            "load",
-            "items",
-            str(items_ndjson),
-            "--method",
-            "upsert",
-        ]
-    )
+    for name in source_files:
+        print(f"{name}: {source_summaries[name]}", flush=True)
+
+    if queryables_result != 0:
+        return 1
+
+    if source_results and not any(source_results):
+        print("No configured data source could be ingested.", flush=True)
+        return 1
+
+    print(f"Done: {len(valid)} loaded, {len(invalid)} rejected.")
+    return 1 if invalid else 0
 
 
 if __name__ == "__main__":
-    run_d2_ingest()
+    sys.exit(main())
