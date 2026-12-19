@@ -19,7 +19,7 @@ else:
     )
 
 OUT_DIR = Path("/data/cogs/d2")
-COLLECTION_ID = "worldpop-deu-population"  
+COLLECTION_ID = "worldpop-deu-population"
 ITEM_ID = "worldpop-population-deu-2020"
 
 
