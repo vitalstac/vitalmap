@@ -19,12 +19,12 @@ else:
     )
 
 OUT_DIR = Path("/data/cogs/d2")
-COLLECTION_ID = "d2"  # must match the "id" in your d2 collection JSON
+COLLECTION_ID = "worldpop-deu-population"  
 ITEM_ID = "worldpop-population-deu-2020"
 
 
 def _run(cmd, **kwargs):
-    """Run a command; failures become RuntimeError so ingest.py skips D2 instead of crashing."""
+    """Run a command; failures become RuntimeError so D2 is skipped."""
     try:
         return subprocess.run(cmd, check=True, **kwargs)
     except (subprocess.CalledProcessError, FileNotFoundError) as error:
@@ -34,7 +34,7 @@ def _run(cmd, **kwargs):
 
 
 def get_bounds(tif_path: Path) -> list[float]:
-    """Read [west, south, east, north] from the file (it is already EPSG:4326)."""
+    """Read [west, south, east, north] from the file (already EPSG:4326)."""
     out = _run(
         ["gdalinfo", "-json", str(tif_path)],
         capture_output=True,
@@ -105,7 +105,6 @@ def run_d2_ingest():
             "end_datetime": "2020-12-31T23:59:59Z",
             "health:representation_type": ["grid"],
             "health:spatial_resolution": 100,
-            "health:temporal_resolution": "P1Y",
             "health:format": ["COG"],
         },
         "assets": {
