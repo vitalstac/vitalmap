@@ -35,6 +35,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 
+from vitalmap_agent import map_control
 from vitalmap_agent.geocode import Geocoder, get_geocoder
 from vitalmap_agent.grounding import Evidence
 from vitalmap_agent.grounding import ground_answer as ground_text
@@ -129,10 +130,18 @@ trotzdem als Suchergebnis. Biete die Karte nicht von dir aus an.
 geocode auf und rufe danach zoom_to mit dessen BBox auf; geht es um einen \
 Datensatz, rufe zusätzlich show_on_map auf.
 11. Bestätige eine Kartenaktion nur, wenn ein Tool sie in diesem Gespräch \
-ausgeführt hat (zoom_to meldet „Ausgeführt“, show_on_map eine angezeigte \
-Ebene). Ebenen entfernen, das Jahr wechseln, Filter auf der Karte setzen und \
-Details öffnen kannst du noch nicht: Sage das ehrlich, statt es zu behaupten.
-12. Antworte knapp, sachlich und in der Sprache der Frage."""
+ausgeführt hat (zoom_to, remove_layer oder set_time melden „Ausgeführt“, \
+show_on_map eine angezeigte Ebene). Meldet ein Tool „Nicht ausgeführt“, sage \
+das. Filter auf der Karte setzen und Details öffnen kannst du noch nicht: Sage \
+das ehrlich, statt es zu behaupten.
+12. Will die Person eine Ebene entfernen oder ausblenden, rufe remove_layer \
+mit der layer_id aus „Sichtbare Ebenen“ im Anwendungskontext auf. Ist die \
+gemeinte Ebene nicht sichtbar, rufe das Tool nicht auf und sage das. Will sie \
+ein anderes Jahr oder Datum sehen („zeig 2021“, „wechsel auf März 2022“), \
+rufe set_time mit Jahr (2021), Monat (2022-03) oder Tag (2022-03-01) auf. \
+Nenne Ebenen in der Antwort über ihren Datensatz als [[id]], nie über die \
+layer_id.
+13. Antworte knapp, sachlich und in der Sprache der Frage."""
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -240,6 +249,37 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "remove_layer",
+            "description": (
+                "Entfernt eine sichtbare Ebene von der Karte. Übergib die layer_id "
+                "aus „Sichtbare Ebenen“ im Anwendungskontext."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"layer_id": {"type": "string"}},
+                "required": ["layer_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "set_time",
+            "description": (
+                "Stellt die sichtbaren Ebenen mit Zeitdimension (z. B. heiße Tage, "
+                "COVID-19) auf einen Zeitpunkt um: Jahr (2021), Monat (2022-03) "
+                "oder Tag (2022-03-01)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"datetime": {"type": "string"}},
+                "required": ["datetime"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_collection",
             "description": "Alle Metadaten eines Datensatzes anhand seiner ID.",
             "parameters": {
@@ -259,6 +299,8 @@ STATUS = {
         "geocode": "Suche den Ort …",
         "show_on_map": "Bereite die Karte vor …",
         "zoom_to": "Richte die Karte aus …",
+        "remove_layer": "Entferne die Ebene …",
+        "set_time": "Wechsle den Zeitpunkt …",
         "get_queryables": "Lese die Filtermöglichkeiten …",
         "answer": "Werte die Treffer aus …",
     },
@@ -269,6 +311,8 @@ STATUS = {
         "geocode": "Looking up the place …",
         "show_on_map": "Preparing the map …",
         "zoom_to": "Moving the map …",
+        "remove_layer": "Removing the layer …",
+        "set_time": "Changing the time …",
         "get_queryables": "Reading the filter options …",
         "answer": "Reviewing the results …",
     },
@@ -425,6 +469,15 @@ def valid_bbox(value: Any) -> list[float] | None:
     return [west, south, east, north]
 
 
+def _source(collection: dict[str, Any]) -> dict[str, Any]:
+    """Kurzbeleg einer Collection für Tool-Ergebnisse (Grounding)."""
+    return {
+        "type": "Collection",
+        "id": collection.get("id"),
+        "title": collection.get("title"),
+    }
+
+
 def _merge(left: dict[str, str], right: dict[str, str]) -> dict[str, str]:
     return {**left, **right}
 
@@ -447,6 +500,7 @@ def _context_note(context: dict[str, Any] | None) -> str:
     if context.get("datetime"):
         lines.append(f"Aktiver Zeitraum: {context['datetime']}")
     for key, label in (
+        ("layers", "Sichtbare Ebenen (layer_id)"),
         ("datasets", "Angezeigte Datensätze"),
         ("selected", "Ausgewählt"),
     ):
@@ -611,6 +665,33 @@ class VitalMapAgent:
                         {"role": "tool", "tool_call_id": call["id"], "content": content}
                     )
                     continue
+                if name in ("remove_layer", "set_time"):
+                    context = state.get("context")
+                    sources: list[dict[str, Any]] = []
+                    if name == "remove_layer":
+                        action, content = map_control.remove_layer(
+                            str(args.get("layer_id") or ""), context
+                        )
+                        sources = await self._visible_collections(context, writer)
+                    else:
+                        action, content, sources = await self._set_time(
+                            args.get("datetime"), context, writer
+                        )
+                    if action:
+                        writer(action)
+                    # Die Collections aus dem Katalog sind Belege (Grounding):
+                    # So darf das Modell die Ebene mit [[id]] nennen.
+                    results.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": call["id"],
+                            "content": json.dumps(
+                                {"result": content, "collections": sources},
+                                ensure_ascii=False,
+                            ),
+                        }
+                    )
+                    continue
                 if name == "get_queryables":
                     data, event = await self.stac.get_queryables()
                     payload: Any = data
@@ -671,6 +752,90 @@ class VitalMapAgent:
                 }
             )
         return {"messages": results, "known": known}
+
+    async def _set_time(
+        self,
+        value: Any,
+        context: dict[str, Any] | None,
+        writer: Callable[[Any], None],
+    ) -> tuple[dict[str, Any] | None, str, list[dict[str, Any]]]:
+        """Tool ``set_time`` (US-BON-05): nur für sichtbare Ebenen mit Zeitachse.
+
+        Liefert Ereignis (oder ``None``), Rückmeldung und die geprüften
+        Collections als Beleg.
+        """
+        wanted = map_control.normalize_time(value)
+        if wanted is None:
+            return (
+                None,
+                "Nicht ausgeführt: Gib den Zeitpunkt als Jahr (2021), Monat "
+                "(2022-03) oder Tag (2022-03-01) an.",
+                [],
+            )
+        datasets = map_control.active_datasets(context)
+        if not datasets:
+            return (
+                None,
+                "Nicht ausgeführt: Auf der Karte ist keine Ebene sichtbar, deren "
+                "Zeitpunkt sich wechseln ließe.",
+                [],
+            )
+        keys: list[tuple[str, str]] = []  # (Art, Schlüssel)
+        sources: list[dict[str, Any]] = []
+        notes: list[str] = []
+        for collection_id in datasets:
+            try:
+                collection, event = await self.stac.get_collection_raw(collection_id)
+            except AgentError as err:
+                if err.code is not ErrorCode.INVALID_REQUEST:
+                    raise
+                continue
+            writer({"event": "stac_query", "data": event})
+            sources.append(_source(collection))
+            items: list[dict[str, Any]] = []
+            if needs_items(collection) or find_asset(collection, "data", []) is None:
+                items, items_event = await self.stac.get_items(collection_id)
+                writer({"event": "stac_query", "data": items_event})
+            try:
+                layer = derive_layer_spec(collection, items)
+            except NotDisplayableError:
+                continue
+            key, note = map_control.time_key(layer, collection, wanted)
+            notes.append(note)
+            if key:
+                keys.append((layer.kind, key))
+        if not keys:
+            return (
+                None,
+                f"Nicht ausgeführt: Keine sichtbare Ebene hat Daten für {wanted}. "
+                + "; ".join(notes),
+                sources,
+            )
+        # Raster brauchen den exakten Schlüssel; die Web-App setzt den Zeitpunkt
+        # für alle Zeit-Ebenen gleichzeitig.
+        raster = [k for kind, k in keys if kind == "raster"]
+        key = raster[0] if raster else keys[0][1]
+        return (
+            map_control.map_action("set_time", {"datetime": key}),
+            f"Ausgeführt: Zeitpunkt {wanted} eingestellt ({'; '.join(notes)}).",
+            sources,
+        )
+
+    async def _visible_collections(
+        self, context: dict[str, Any] | None, writer: Callable[[Any], None]
+    ) -> list[dict[str, Any]]:
+        """Die sichtbaren Datensätze aus dem Katalog, als Beleg für die Antwort."""
+        sources = []
+        for collection_id in map_control.active_datasets(context):
+            try:
+                collection, event = await self.stac.get_collection_raw(collection_id)
+            except AgentError as err:
+                if err.code is not ErrorCode.INVALID_REQUEST:
+                    raise
+                continue
+            writer({"event": "stac_query", "data": event})
+            sources.append(_source(collection))
+        return sources
 
     async def _show_on_map(
         self, collection_id: str, writer: Callable[[Any], None]

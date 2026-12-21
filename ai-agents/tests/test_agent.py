@@ -12,6 +12,7 @@ import pytest
 import respx
 
 from demo.stac_demo import app as demo_stac_app
+from vitalmap_agent import map_control
 from vitalmap_agent.agent import VitalMapAgent, check_answer
 from vitalmap_agent.api import create_app
 from vitalmap_agent.evaluation.sse import parse_sse_lines
@@ -726,3 +727,154 @@ async def test_show_on_map_unbekannte_id_erzeugt_keine_karte():
     events = await collect(VitalMapAgent(backend, demo_stac()))
     assert "map_action" not in [e["event"] for e in events]
     assert "gibt es nicht im Katalog" in backend.seen[1][-1]["content"]
+
+
+# -- remove_layer und set_time (#7, US-BON-05) ---------------------------------------
+
+
+def map_call(name, **args):
+    return {
+        "id": f"{name}-1",
+        "type": "function",
+        "function": {"name": name, "arguments": json.dumps(args)},
+    }
+
+
+async def map_control_run(call, layers=(), datasets=()):
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [call]}, {"content": "ok"}
+    )
+    context = {"layers": list(layers), "datasets": list(datasets)}
+    agent = VitalMapAgent(backend, demo_stac())
+    events = [e async for e in agent.run("s1", "Frage?", "de", context)]
+    actions = [e for e in events if e["event"] == "map_action"]
+    result = json.loads(backend.seen[1][-1]["content"])["result"]
+    return actions, result, backend
+
+
+@pytest.mark.asyncio
+async def test_remove_layer_entfernt_sichtbare_ebene(interface_validator):
+    actions, content, _ = await map_control_run(
+        map_call("remove_layer", layer_id="preset-inkar-gp"),
+        layers=["preset-inkar-gp", "eea-pm25-annual-mean"],
+    )
+    assert [a["data"] for a in actions] == [
+        {"action": "remove_layer", "params": {"layer_id": "preset-inkar-gp"}}
+    ]
+    interface_validator("sse-events").validate(actions[0])
+    assert content.startswith("Ausgeführt")
+
+
+@pytest.mark.asyncio
+async def test_remove_layer_unbekannte_ebene_erzeugt_kein_ereignis():
+    actions, content, _ = await map_control_run(
+        map_call("remove_layer", layer_id="osm-hospitals-nrw"),
+        layers=["preset-inkar-gp"],
+    )
+    assert actions == []
+    assert content.startswith("Nicht ausgeführt") and "preset-inkar-gp" in content
+
+
+@pytest.mark.asyncio
+async def test_remove_layer_ohne_sichtbare_ebenen():
+    actions, content, _ = await map_control_run(
+        map_call("remove_layer", layer_id="eea-pm25-annual-mean")
+    )
+    assert actions == [] and content.startswith("Nicht ausgeführt")
+
+
+@pytest.mark.asyncio
+async def test_sichtbare_ebenen_stehen_im_kontext_fuer_das_modell():
+    _, _, backend = await map_control_run(
+        map_call("remove_layer", layer_id="x"), layers=["preset-inkar-gp"]
+    )
+    assert (
+        "Sichtbare Ebenen (layer_id): preset-inkar-gp" in backend.seen[0][0]["content"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_set_time_raster_nutzt_den_exakten_zeitschluessel(interface_validator):
+    actions, content, _ = await map_control_run(
+        map_call("set_time", datetime="2021"), datasets=["eea-pm25-annual-mean"]
+    )
+    assert len(actions) == 1
+    interface_validator("sse-events").validate(actions[0])
+    key = actions[0]["data"]["params"]["datetime"]
+    # Derselbe Schlüssel wie in source.time_urls von show_on_map.
+    assert key.startswith("2021-") and "T" in key
+    assert content.startswith("Ausgeführt")
+
+
+@pytest.mark.asyncio
+async def test_set_time_raster_ausserhalb_der_zeitschritte():
+    actions, content, _ = await map_control_run(
+        map_call("set_time", datetime="2019"), datasets=["eea-pm25-annual-mean"]
+    )
+    assert actions == []
+    assert content.startswith("Nicht ausgeführt") and "2020 bis 2023" in content
+
+
+@pytest.mark.asyncio
+async def test_set_time_zeitreihe_schickt_den_zeitpunkt_wie_angegeben():
+    actions, _, _ = await map_control_run(
+        map_call("set_time", datetime="2021-03"),
+        datasets=["rki-covid19-incidence-districts"],
+    )
+    assert [a["data"]["params"] for a in actions] == [{"datetime": "2021-03"}]
+
+
+@pytest.mark.asyncio
+async def test_set_time_zeitreihe_vor_beginn_der_daten():
+    actions, content, _ = await map_control_run(
+        map_call("set_time", datetime="2019"),
+        datasets=["rki-covid19-incidence-districts"],
+    )
+    assert actions == [] and "außerhalb" in content
+
+
+@pytest.mark.parametrize(
+    ("value", "datasets"),
+    [
+        ("letztes Jahr", ["eea-pm25-annual-mean"]),  # kein Zeitpunkt
+        ("2021", []),  # keine sichtbare Ebene
+        ("2021", ["inkar-gp-density-districts"]),  # ohne Zeitdimension
+    ],
+)
+@pytest.mark.asyncio
+async def test_set_time_ohne_passende_ebene_erzeugt_kein_ereignis(value, datasets):
+    actions, content, _ = await map_control_run(
+        map_call("set_time", datetime=value), datasets=datasets
+    )
+    assert actions == [] and content.startswith("Nicht ausgeführt")
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2021", "2021"),
+        ("2022-03", "2022-03"),
+        ("2022-03-01", "2022-03-01"),
+        ("2022-03-01T00:00:00Z", "2022-03-01"),
+        ("2021-01-01/2021-12-31", "2021-01-01"),
+        ("März", None),
+        (None, None),
+    ],
+)
+def test_zeitpunkt_wird_normalisiert(value, expected):
+    assert map_control.normalize_time(value) == expected
+
+
+@pytest.mark.asyncio
+async def test_kartenaktion_belegt_den_datensatz_fuer_das_grounding():
+    backend = ScriptedBackend(
+        {"content": None, "tool_calls": [map_call("set_time", datetime="2021")]},
+        {"content": "Die Karte zeigt [[eea-pm25-annual-mean]] jetzt für 2021."},
+    )
+    context = {"layers": ["eea-pm25-annual-mean"], "datasets": ["eea-pm25-annual-mean"]}
+    agent = VitalMapAgent(backend, demo_stac())
+    events = [e async for e in agent.run("s1", "Zeig 2021.", "de", context)]
+    done = events[-1]["data"]
+    assert done["grounding"]["removed"] == []
+    assert done["grounding"]["citations"] == ["eea-pm25-annual-mean"]
+    assert "nicht im Katalog" not in done["answer"]
