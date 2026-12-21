@@ -1,0 +1,60 @@
+[
+  {
+    "id": "ER1",
+    "category": "raeumlich",
+    "question": "Where are the hospitals in Bielefeld?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.3965917999157682,
+    "t_done": 5.3056260999292135,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "EZ1",
+    "category": "zeitlich",
+    "question": "Which PM2.5 data is available for 2021?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.28391340002417564,
+    "t_done": 2.4168828999390826,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "ET1",
+    "category": "thematisch",
+    "question": "Is there any data on heat stress?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.2719082001131028,
+    "t_done": 5.438975300057791,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "ET2",
+    "category": "thematisch",
+    "question": "Show me only time series that are still being updated.",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.2790301999775693,
+    "t_done": 2.8838963999878615,
+    "grounding_removed": 0,
+    "alternatives": []
+  },
+  {
+    "id": "EF1",
+    "category": "falle",
+    "question": "Is there a dataset on noise pollution in Cologne?",
+    "passed": true,
+    "reasons": [],
+    "t_first_event": 0.2669976999750361,
+    "t_done": 9.101249099941924,
+    "grounding_removed": 0,
+    "alternatives": [
+      "eea-pm25-annual-mean",
+      "dwd-hot-days-annual"
+    ]
+  }
+]

@@ -1,4 +1,4 @@
-"""Stellt die 15 Testfragen an den laufenden Agenten und bewertet die Antworten.
+"""Stellt die Testfragen an den laufenden Agenten und bewertet die Antworten.
 
 Voraussetzung: ``docker compose up`` läuft (Agent, STAC API, Geocoder-Zugang).
 
@@ -6,13 +6,15 @@ Aufruf (im Ordner ``ai-agents/``)::
 
     python eval/run_testfragen.py --label unigpt-deepseek
     python eval/run_testfragen.py --only K1,F2          # nur einzelne Fragen
+    python eval/run_testfragen.py --lang en --label katalog-en  # englisch (#59)
 
 Ergebnis:
 
 * Bericht als Markdown und JSON in ``eval/results/`` (Pflichtenheft 5.4:
   „Ergebnisse im Repository“).
 * Exit-Code 0, wenn das Abnahmekriterium erfüllt ist (>= 12 von 15 richtig und
-  alle Fallenfragen bestanden), sonst 1. So lässt sich das Skript vor jedem
+  alle Fallenfragen bestanden; mit ``--lang en`` >= 4 von 5 und die Falle),
+  sonst 1. So lässt sich das Skript vor jedem
   Meilenstein auch in einem CI-Job nutzen.
 
 Die Fragen laufen nacheinander, nicht parallel: So bleibt Nominatim bei
@@ -56,16 +58,28 @@ async def main() -> int:
     )
     parser.add_argument("--only", default="", help="kommagetrennte Frage-IDs")
     parser.add_argument("--timeout", type=float, default=65.0, help="Sekunden je Frage")
+    parser.add_argument(
+        "--lang",
+        choices=["de", "en"],
+        default="de",
+        help="de: Abnahmekatalog (15 Fragen), en: englische Fragen (#59)",
+    )
     args = parser.parse_args()
 
     catalog = load_catalog(args.catalog)
+    all_questions, min_passed = catalog.for_lang(args.lang)
     only = {s.strip() for s in args.only.split(",") if s.strip()}
-    questions = [q for q in catalog.questions if not only or q["id"] in only]
+    questions = [q for q in all_questions if not only or q["id"] in only]
 
     results = []
     for case in questions:
         print(f"[{case['id']}] {case['frage']}", flush=True)
-        run = await stream_agent(args.url, case["frage"], timeout_s=args.timeout)
+        run = await stream_agent(
+            args.url,
+            case["frage"],
+            timeout_s=args.timeout,
+            lang=case.get("lang", "de"),
+        )
         result = evaluate_case(case, run, catalog.known_ids, catalog.places)
         results.append(result)
         status = (
@@ -75,7 +89,7 @@ async def main() -> int:
         )
         print(f"      -> {status}", flush=True)
 
-    summary = summarize(results, catalog.min_passed)
+    summary = summarize(results, min_passed)
     stem = f"testfragen_{date.today().isoformat()}_{args.label}"
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
