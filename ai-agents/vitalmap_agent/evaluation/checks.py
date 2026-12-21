@@ -27,6 +27,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from vitalmap_agent.evaluation.sse import AgentRun
+from vitalmap_agent.language import detect_language
 
 # Collection-IDs haben drei oder mehr Teile mit Bindestrich, z. B.
 # eea-pm25-annual-mean. Die Grounding-Prüfung (#4) nutzt dieselbe Erkennung.
@@ -167,6 +168,11 @@ def mentioned_collections(run: AgentRun, known: set[str]) -> set[str]:
     return {cid for cid in known if cid in text}
 
 
+def answer_language(answer: str) -> str:
+    """Sprache der Antwort: ``de``, ``en`` oder ``?`` (nicht eindeutig)."""
+    return detect_language(answer) or "?"
+
+
 def unknown_ids_in_answer(answer: str, known: set[str]) -> set[str]:
     """ID-artige Wörter in der Antwort, die keine Katalog-ID sind."""
     tokens = {t for t in ID_TOKEN_RE.findall(answer) if any(c.isalpha() for c in t)}
@@ -245,6 +251,10 @@ def evaluate_case(
         reasons.append(f"Fehler: {run.error_code}")
     if not run.of_type("done") and not run.error_code:
         reasons.append("kein done-Ereignis")
+    # Pflichtenheft 5.3: Antwort in der Sprache der Frage (#59).
+    lang = case.get("lang", "de")
+    if lang != "de" and run.answer and answer_language(run.answer) != lang:
+        reasons.append(f"Antwort nicht in der Sprache der Frage ({lang})")
 
     alternatives: list[str] = []
     if expected.get("keine_treffer"):

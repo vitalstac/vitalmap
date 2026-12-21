@@ -38,6 +38,7 @@ from langgraph.graph import END, START, StateGraph
 from vitalmap_agent.geocode import Geocoder, get_geocoder
 from vitalmap_agent.grounding import Evidence
 from vitalmap_agent.grounding import ground_answer as ground_text
+from vitalmap_agent.language import detect_language
 from vitalmap_agent.layers import (
     NotDisplayableError,
     add_layer_event,
@@ -59,6 +60,15 @@ NO_ANSWER = {
     "en": "I found no matching datasets in the catalogue.",
 }
 WORLD_BBOX = [-180.0, -90.0, 180.0, 90.0]
+# Der Prompt ist deutsch; ohne diesen Hinweis antwortet das Modell auch auf
+# englische Fragen deutsch (#59).
+LANGUAGE_NOTE = {
+    "en": (
+        "\n\nThe question is in English. Write your whole answer in English. "
+        "For rule 4 use “I found no matching datasets in the catalogue.” and "
+        "“Instead, the catalogue has:”."
+    ),
+}
 NO_RASTER_DATA = (
     "Nicht angezeigt: Zu diesem Datensatz liegen im Katalog noch keine "
     "Rasterdaten (Items) vor, daher kann er noch nicht auf der Karte erscheinen. "
@@ -515,7 +525,11 @@ class VitalMapAgent:
     async def _model_node(self, state: AgentState) -> dict[str, Any]:
         writer = get_stream_writer()
         lang = state.get("lang", "de")
-        system = SYSTEM_PROMPT + _context_note(state.get("context"))
+        system = (
+            SYSTEM_PROMPT
+            + LANGUAGE_NOTE.get(lang, "")
+            + _context_note(state.get("context"))
+        )
         messages = [{"role": "system", "content": system}, *state["messages"]]
         tools = TOOLS if state.get("rounds", 0) < MAX_TOOL_ROUNDS else []
         if state.get("rounds", 0) > 0:
@@ -729,6 +743,9 @@ class VitalMapAgent:
         context: dict[str, Any] | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """Bearbeitet eine Nutzerfrage und liefert die SSE-Ereignisse."""
+        # Pflichtenheft 5.3: Die Sprache der Frage geht vor der Sprache der
+        # Oberfläche (#59); ist sie nicht eindeutig, gilt die Oberfläche.
+        lang = detect_language(message) or lang
         lang = lang if lang in STATUS else "de"
         yield {"event": "status", "data": {"message": STATUS[lang]["start"]}}
         await self._expire_sessions()

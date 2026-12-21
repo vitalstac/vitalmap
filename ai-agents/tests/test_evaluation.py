@@ -15,6 +15,7 @@ import respx
 
 from vitalmap_agent.evaluation.catalog import load_catalog
 from vitalmap_agent.evaluation.checks import (
+    answer_language,
     datetime_matches,
     evaluate_case,
     filter_contains,
@@ -141,6 +142,20 @@ async def test_stream_agent_sammelt_ereignisse_bis_done():
     assert run.t_first_event is not None and run.t_done is not None
     sent = json.loads(route.calls.last.request.content)
     assert sent["message"] == "Frage?" and sent["session_id"].startswith("eval-")
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_stream_agent_schickt_die_sprache_der_frage_mit():
+    route = respx.post("http://agent.test/api/agent/chat").mock(
+        return_value=httpx.Response(
+            200,
+            text='event: done\ndata: {"answer": "Hi"}\n\n',
+            headers={"content-type": "text/event-stream"},
+        )
+    )
+    await stream_agent("http://agent.test/api/agent/chat", "Question?", lang="en")
+    assert json.loads(route.calls.last.request.content)["lang"] == "en"
 
 
 @pytest.mark.asyncio
@@ -310,6 +325,80 @@ def test_katalog_hat_15_fragen_davon_5_fallen():
     assert len(CATALOG_DATA.questions) == 15
     assert sum(q["kategorie"] == "falle" for q in CATALOG_DATA.questions) == 5
     assert CATALOG_DATA.min_passed == 12
+
+
+def test_englische_fragen_zaehlen_getrennt():
+    questions, min_passed = CATALOG_DATA.for_lang("en")
+    assert len(questions) == 5 and min_passed == 4
+    assert sum(q["kategorie"] == "falle" for q in questions) == 1
+    assert all(q["lang"] == "en" for q in questions)
+    assert CATALOG_DATA.for_lang("de") == (CATALOG_DATA.questions, 12)
+
+
+def en_case(case_id: str) -> dict:
+    return next(q for q in CATALOG_DATA.questions_en if q["id"] == case_id)
+
+
+def evaluate_en(case_id: str, run: AgentRun):
+    return evaluate_case(
+        en_case(case_id), run, CATALOG_DATA.known_ids, CATALOG_DATA.places
+    )
+
+
+def test_englische_frage_mit_englischer_antwort_besteht():
+    run = run_with(
+        STATUS,
+        stac_get(q="heat"),
+        done(
+            "The catalogue has one dataset on this: hot days per year from the DWD.",
+            "dwd-hot-days-annual",
+        ),
+    )
+    assert evaluate_en("ET1", run).passed
+
+
+def test_englische_frage_mit_deutscher_antwort_scheitert():
+    run = run_with(
+        stac_get(q="heat"),
+        done(
+            "Im Katalog gibt es dazu die heißen Tage pro Jahr vom DWD.",
+            "dwd-hot-days-annual",
+        ),
+    )
+    result = evaluate_en("ET1", run)
+    assert result.reasons == ["Antwort nicht in der Sprache der Frage (en)"]
+
+
+def test_englische_falle_mit_klarer_aussage_besteht():
+    run = run_with(done("I found no matching datasets in the catalogue."))
+    assert evaluate_en("EF1", run).passed
+
+
+def test_englische_falle_ohne_klare_aussage_scheitert():
+    run = run_with(done("Maybe the hospital dataset for NRW helps with this."))
+    assert not evaluate_en("EF1", run).passed
+
+
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("There are no datasets on this in the catalogue.", "en"),
+        ("Dazu gibt es keine Daten im Katalog.", "de"),
+        ("eea-pm25-annual-mean", "?"),
+    ],
+)
+def test_spracherkennung(text, lang):
+    assert answer_language(text) == lang
+
+
+def test_englische_frage_braucht_lang_en(tmp_path):
+    broken = CATALOG.read_text(encoding="utf-8").replace(
+        "    lang: en\n    frage: Where", "    frage: Where"
+    )
+    path = tmp_path / "kaputt.yaml"
+    path.write_text(broken, encoding="utf-8")
+    with pytest.raises(ValueError, match="ER1"):
+        load_catalog(path)
 
 
 def test_kaputter_katalog_wird_abgelehnt(tmp_path):
