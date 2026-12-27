@@ -140,3 +140,51 @@ fragen:
     kategorie: falle
     frage: Welche Daten gibt es zur Pollenbelastung im Jahr 2024?
     erwartet: {keine_treffer: true}
+
+# --- Englische Fragen (#59) ------------------------------------------------------
+# Pflichtenheft 5.3: Der Agent antwortet in der Sprache der Frage. Eigener Block,
+# damit die Abnahme oben (12 von 15, 5 Fallen) unverändert bleibt. Lauf mit
+#   python eval/run_testfragen.py --lang en --label katalog-en
+# Zusätzlich zu den Prüfungen oben muss die Antwort auf Englisch sein.
+min_bestanden_en: 4
+
+fragen_en:
+  - id: ER1
+    kategorie: raeumlich
+    lang: en
+    frage: Where are the hospitals in Bielefeld?
+    erwartet:
+      bbox: bielefeld
+      collections_enthalten: [osm-hospitals-nrw]
+
+  - id: EZ1
+    kategorie: zeitlich
+    lang: en
+    frage: Which PM2.5 data is available for 2021?
+    erwartet:
+      datetime: 2021-01-01/2021-12-31
+      collections_enthalten: [eea-pm25-annual-mean]
+
+  - id: ET1
+    kategorie: thematisch
+    lang: en
+    frage: Is there any data on heat stress?
+    erwartet:
+      collections_enthalten: [dwd-hot-days-annual]
+
+  - id: ET2
+    kategorie: thematisch
+    lang: en
+    # Filter aus Pflichtenheft 3.7, wie T3
+    frage: Show me only time series that are still being updated.
+    erwartet:
+      filter_enthaelt:
+        - {feld: "health:status", wert: onGoing}
+        - {feld: "health:representation_type", wert: timeSeries}
+      collections_enthalten: [rki-covid19-incidence-districts]
+
+  - id: EF1
+    kategorie: falle
+    lang: en
+    frage: Is there a dataset on noise pollution in Cologne?
+    erwartet: {keine_treffer: true}
