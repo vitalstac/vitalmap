@@ -9,6 +9,8 @@ on:
       - ".github/workflows/release.yml"
       - "ai-agents/Dockerfile"
       - "backend/ingestion/Dockerfile"
+      - "frontend/react-app/Dockerfile"
+      - "frontend/react-app/nginx.conf"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +31,9 @@ jobs:
           - service: ingest
             context: ./backend/ingestion
             dockerfile: ./backend/ingestion/Dockerfile
-
+          - service: web
+            context: ./frontend/react-app
+            dockerfile: ./frontend/react-app/Dockerfile
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

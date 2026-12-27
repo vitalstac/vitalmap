@@ -70,7 +70,22 @@ jobs:
           done
           echo "Agent did not become ready in time."
           exit 1
- 
+          
+      - name: Wait for Web Frontend (HTTP 200 on /)
+        run: |
+          for i in $(seq 1 30); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5173/ || true)
+            if [ "$STATUS" = "200" ]; then
+              curl -fsS http://127.0.0.1:5173/ | grep -qi "vitalmap"
+              echo "Web frontend is up (HTTP 200)"
+              exit 0
+            fi
+            echo "Waiting for Web frontend... ($i/30, last status: $STATUS)"
+            sleep 2
+          done
+          echo "Web frontend did not become ready in time."
+          exit 1
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
