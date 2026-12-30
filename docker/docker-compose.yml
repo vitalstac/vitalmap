@@ -116,7 +116,25 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-
+  web:
+    build:
+      context: ../frontend/react-app
+      dockerfile: Dockerfile
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    depends_on:
+      stac-api:
+        condition: service_started
+      tiler:
+        condition: service_started
+      agent:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 volumes:
   pgdata:
   rawdata:
