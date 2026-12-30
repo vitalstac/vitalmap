@@ -145,6 +145,7 @@ async def stream_agent(
     *,
     timeout_s: float = 65.0,
     client: httpx.AsyncClient | None = None,
+    lang: str = "de",
 ) -> AgentRun:
     """Schickt eine Frage und sammelt alle Ereignisse bis ``done`` oder ``error``."""
     run = AgentRun(question=question)
@@ -155,7 +156,7 @@ async def stream_agent(
         async with client.stream(
             "POST",
             url,
-            json=build_payload(question),
+            json=build_payload(question, lang=lang),
             headers={"Accept": "text/event-stream"},
         ) as response:
             response.raise_for_status()

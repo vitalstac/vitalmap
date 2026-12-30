@@ -16,6 +16,7 @@ from vitalmap_agent.agent import VitalMapAgent, check_answer
 from vitalmap_agent.api import create_app
 from vitalmap_agent.evaluation.sse import parse_sse_lines
 from vitalmap_agent.geocode import Place, choose
+from vitalmap_agent.language import detect_language
 from vitalmap_agent.resilience import AgentError, ErrorCode
 from vitalmap_agent.stac import StacClient, normalize_datetime
 
@@ -726,3 +727,53 @@ async def test_show_on_map_unbekannte_id_erzeugt_keine_karte():
     events = await collect(VitalMapAgent(backend, demo_stac()))
     assert "map_action" not in [e["event"] for e in events]
     assert "gibt es nicht im Katalog" in backend.seen[1][-1]["content"]
+
+
+# -- Sprache der Frage (#59) ---------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_englische_frage_bekommt_englische_antwort_bei_deutscher_oberflaeche():
+    backend = ScriptedBackend({"content": "No matching datasets."})
+    agent = VitalMapAgent(backend, demo_stac())
+    events = [
+        e async for e in agent.run("s1", "Is there any data on heat stress?", "de", {})
+    ]
+    assert events[0]["data"]["message"] == "Understanding the question …"
+    system = backend.seen[0][0]["content"]
+    assert "Write your whole answer in English" in system
+
+
+@pytest.mark.asyncio
+async def test_deutsche_frage_bleibt_deutsch_auch_bei_englischer_oberflaeche():
+    backend = ScriptedBackend({"content": "Keine passenden Datensätze."})
+    agent = VitalMapAgent(backend, demo_stac())
+    events = [
+        e async for e in agent.run("s1", "Welche Daten gibt es zu Hitze?", "en", {})
+    ]
+    assert events[0]["data"]["message"] == "Frage wird verstanden …"
+    assert "in English" not in backend.seen[0][0]["content"]
+
+
+@pytest.mark.asyncio
+async def test_unklare_sprache_nimmt_die_sprache_der_oberflaeche():
+    backend = ScriptedBackend({"content": "PM2.5"})
+    agent = VitalMapAgent(backend, demo_stac())
+    events = [e async for e in agent.run("s1", "PM2.5 NRW 2022?", "en", {})]
+    assert events[0]["data"]["message"] == "Understanding the question …"
+
+
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("Where are the hospitals in Bielefeld?", "en"),
+        ("Which PM2.5 data is available for 2021?", "en"),
+        ("Show me only time series that are still being updated.", "en"),
+        ("Wo liegen Krankenhäuser in Münster?", "de"),
+        ("Welche Datensätze gibt es für den Kreis Steinfurt?", "de"),
+        ("Zeig mir nur laufend aktualisierte Zeitreihen.", "de"),
+        ("PM2.5 NRW 2022?", None),
+    ],
+)
+def test_spracherkennung_der_frage(text, lang):
+    assert detect_language(text) == lang
