@@ -1,0 +1,77 @@
+name: CI - Playwright E2E
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+jobs:
+  e2e:
+    name: Playwright E2E Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare .env and start stack
+        working-directory: docker
+        env:
+          INGEST_SKIP_D4_D6: "true"
+        run: |
+          cp -n ../.env.example ../.env || true
+          sed -i 's/^LLM_API_KEY=.*/LLM_API_KEY=ci-smoke-test-dummy/' ../.env
+          docker compose --env-file ../.env up -d --build
+
+      - name: Wait for Web Frontend and Agent
+        run: |
+          for url in "http://127.0.0.1:5173/" "http://127.0.0.1:8000/api/agent/health"; do
+            for i in $(seq 1 30); do
+              STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+              if [ "$STATUS" = "200" ]; then
+                echo "$url is up (HTTP 200)"
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "$url did not become ready in time."
+                exit 1
+              fi
+              sleep 2
+            done
+          done
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/react-app/package-lock.json
+
+      - name: Install frontend dependencies & Playwright Chromium
+        working-directory: frontend/react-app
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        working-directory: frontend/react-app
+        env:
+          BASE_URL: http://127.0.0.1:5173
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/react-app/playwright-report/
+          retention-days: 7
+
+      - name: Dump container logs on failure
+        if: failure()
+        working-directory: docker
+        run: docker compose --env-file ../.env logs
+
+      - name: Tear down stack
+        if: always()
+        working-directory: docker
+        run: docker compose --env-file ../.env down -v

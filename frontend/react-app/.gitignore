@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 /docker/.env
 /dist/.vite/
+playwright-report/
+test-results/
