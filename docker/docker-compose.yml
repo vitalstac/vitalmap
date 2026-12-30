@@ -128,7 +128,7 @@ services:
       tiler:
         condition: service_started
       agent:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/"]
       interval: 15s
